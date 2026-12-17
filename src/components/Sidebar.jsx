@@ -79,7 +79,7 @@ export default function Sidebar({ activeId, onSelect }) {
 
       <footer className="credits">
         <span className="credits-text">
-          Built by <strong>Alex Pan</strong>
+        <strong>Alex Pan</strong>
         </span>
         <a className="credits-link" href="https://www.linkedin.com/in/alexpanmk/" target="_blank" rel="noopener noreferrer">
           <Icon path="M4 9v11M4 4v.01M9 20v-6a4 4 0 0 1 8 0v6M9 9v11" size={14} />
