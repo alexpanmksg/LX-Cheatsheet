@@ -1,0 +1,1 @@
+case 002: USB stick image, not yet analysed

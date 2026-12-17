@@ -1,0 +1,5 @@
+Findings
+========
+1. The suspicious login came from 175.126.176.21.
+2. The attacker tried root and admin first.
+FLAG{findings_is_a_file_not_a_folder}

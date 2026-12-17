@@ -1,0 +1,7 @@
+Recon session notes
+-------------------
+Target range : 192.168.86.0/24
+Tool used    : nmap -sV
+Open ports   : 22/tcp ssh, 80/tcp http, 4444/tcp unknown
+OS guess     : Linux 6.x
+Next step    : check who is listening on 4444 (netstat -antp)

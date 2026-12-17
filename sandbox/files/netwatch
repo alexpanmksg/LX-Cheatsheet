@@ -1,0 +1,3 @@
+#!/bin/sh
+# netwatch: a lab listener on TCP port 4444, used by the netstat and kill examples.
+exec nc -lk -p 4444 -e /bin/cat

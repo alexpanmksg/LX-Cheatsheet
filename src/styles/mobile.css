@@ -1,0 +1,211 @@
+/* ==========================================================================
+   Phone layout (≤ 760px)
+
+   The page stops being "sidebar + scrolling panel" and becomes one column
+   that scrolls as a whole:
+
+     brand bar  →  sticky, swipeable tool strip  →  the section  →  credits
+
+   `.sidebar` uses `display: contents`, so its children (brand, nav, cheat-sheet,
+   credits) become direct flex items of `.app` and can be re-ordered around
+   `.panel` with `order`.
+   ========================================================================== */
+
+@media (max-width: 760px) {
+  .app {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .sidebar {
+    display: contents;
+  }
+
+  /* 1. Brand bar */
+  .brand {
+    order: 0;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px 12px;
+    background: var(--bg-sidebar);
+  }
+  .brand-logo {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+  }
+  .brand-name {
+    font-size: 30px;
+  }
+  .brand-tagline {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+
+  /* 2. Tool strip: stays at the top while scrolling, swipe sideways for more sections */
+  .tool-nav {
+    order: 1;
+    flex: 0 0 auto;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex-direction: row;
+    gap: 18px;
+    padding: 10px 16px 12px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--line-sidebar);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tool-nav::-webkit-scrollbar {
+    display: none;
+  }
+  /* Each group: title + bar on top, its tabs side by side underneath.
+     --tab-count is set on the element by Sidebar.jsx. */
+  .tool-group {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(var(--tab-count, 3), max-content);
+    column-gap: 6px;
+    row-gap: 0;
+  }
+  .tool-group-title,
+  .tool-group-bar {
+    grid-column: 1 / -1;
+  }
+  .tool-group-title {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .tab {
+    width: auto;
+    min-height: 44px;
+    padding: 0 12px;
+    gap: 8px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+
+  /* 3. The tool */
+  .panel {
+    order: 2;
+    flex: 0 0 auto;
+    height: auto;
+    overflow: visible;
+    padding: 18px 16px 28px;
+    gap: 18px;
+  }
+
+  /* 4. Cheat-sheet and credits go to the bottom */
+  .cheat-sheet {
+    order: 3;
+    margin: 0;
+    padding: 14px 16px;
+    background: var(--bg-sidebar);
+  }
+  .credits {
+    order: 4;
+    padding: 12px 16px 24px;
+    background: var(--bg-sidebar);
+  }
+
+  /* Full screen: icon only, kept on the header row at the top right */
+  .panel-header {
+    flex-wrap: nowrap;
+  }
+  .fsbtn {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+  .fsbtn-label {
+    display: none;
+  }
+
+  /* ---- Content tweaks ---- */
+  .h2 {
+    font-size: 34px;
+  }
+  .lead {
+    max-width: none;
+  }
+
+  .ref-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .ref-code {
+    font-size: 13px;
+  }
+  .code {
+    font-size: 13px;
+    padding: 12px;
+  }
+  .example-head {
+    align-items: flex-start;
+  }
+
+  /* Sandbox: shorter terminal, line editor and quick keys underneath. */
+  .sbx-screen {
+    height: 58vh;
+    height: 58dvh;
+    min-height: 300px;
+    padding: 8px 0 8px 8px;
+  }
+  .pg-status {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .sbx-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .sbx-line-prompt {
+    display: flex;
+    align-items: center;
+    color: var(--text-faint);
+    font-weight: 700;
+  }
+  .sbx-line input {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 2px solid var(--sage);
+    border-radius: 0;
+    background: var(--bg-sidebar);
+    color: var(--text);
+    font-size: 16px; /* 16px stops iOS zooming in on focus */
+  }
+  .sbx-line input:focus {
+    outline: 2px solid var(--orange);
+    outline-offset: 0;
+  }
+  .sbx-keys {
+    flex-basis: 100%;
+    display: flex;
+    gap: 8px;
+  }
+  .sbx-keys .pill {
+    flex: 1;
+    padding: 0 8px;
+  }
+}
+
+/* Under the sticky section strip when scrolled into view. */
+@media (max-width: 760px) {
+  .sbx {
+    scroll-margin-top: 100px;
+  }
+}

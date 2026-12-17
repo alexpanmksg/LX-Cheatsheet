@@ -1,0 +1,5 @@
+username: student
+uid: 1000
+home: /home/student
+shell: /bin/bash
+groups: student sudo labusers

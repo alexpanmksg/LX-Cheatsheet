@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { SECTIONS, SECTION_GROUPS, SANDBOX } from './sections.js';
+import { tokenizeShell } from '../components/shellTokens.js';
+
+// Whether each example prints what it says is checked in the real sandbox by
+// `npm run check:snippets`. These tests check the shape the UI relies on.
+describe('cheatsheet content', () => {
+  it('has the 18 sections in course order', () => {
+    expect(SECTIONS.map((s) => s.label)).toEqual([
+      'Command anatomy',
+      'Who and where am I',
+      'Getting help',
+      'Paths and cd',
+      'Listing and finding',
+      'Reading with cat',
+      'Create, copy, move',
+      'Reading a session',
+      'Users and accounts',
+      'Permissions and sudo',
+      'Installing software',
+      'Processes',
+      'Networking',
+      'Logs and pipes',
+      'Searching with grep',
+      'Counting with wc',
+      'head and tail',
+      'awk, sort, uniq',
+    ]);
+  });
+
+  it('numbers sections 01–18 with unique ids', () => {
+    expect(SECTIONS.map((s) => s.num)).toEqual(SECTIONS.map((_, i) => String(i + 1).padStart(2, '0')));
+    const ids = [...SECTIONS, SANDBOX].map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('puts every section in a known group', () => {
+    const groups = SECTION_GROUPS.map((g) => g.id);
+    for (const s of [...SECTIONS, SANDBOX]) expect(groups).toContain(s.group);
+  });
+
+  it('has unique example titles (check:snippets --fix finds examples by title)', () => {
+    const titles = SECTIONS.flatMap((s) => s.examples.map((e) => e.title));
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  it.each(SECTIONS.map((s) => [s.label, s]))('%s has a reference table, examples with output and closed backticks', (_, s) => {
+    expect(s.ref.length).toBeGreaterThan(0);
+    expect(s.examples.length).toBeGreaterThan(0);
+    for (const ex of s.examples) {
+      expect(ex.title).toBeTruthy();
+      expect(ex.code).toBeTruthy();
+      expect(typeof ex.out).toBe('string');
+      expect(ex.out.length, `${ex.title} has no output yet`).toBeGreaterThan(0);
+    }
+    for (const text of [s.lead, ...(s.traps ?? []), ...s.examples.map((e) => e.note ?? '')]) {
+      expect(text.split('`').length % 2).toBe(1);
+    }
+  });
+});
+
+describe('shell highlighter', () => {
+  const kinds = (line) => tokenizeShell(line)[0].filter(([, c]) => c).map(([t, c]) => `${c}:${t}`);
+
+  it('marks the command after each pipe', () => {
+    expect(kinds("grep 'x' f | sort | uniq -c")).toEqual([
+      'tok-cmd:grep',
+      "tok-string:'x'",
+      'tok-op:|',
+      'tok-cmd:sort',
+      'tok-op:|',
+      'tok-cmd:uniq',
+      'tok-flag:-c',
+    ]);
+  });
+
+  it('treats the word after sudo as a command and $VARS as variables', () => {
+    expect(kinds('sudo cat $HOME')).toEqual(['tok-cmd:sudo', 'tok-cmd:cat', 'tok-var:$HOME']);
+  });
+});

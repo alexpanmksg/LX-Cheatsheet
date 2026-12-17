@@ -1,0 +1,4 @@
+#!/bin/sh
+# labclient: keeps one connection to netwatch open, so netstat shows ESTABLISHED.
+sleep 2
+while :; do sleep 3600; done | nc 127.0.0.1 4444 > /dev/null

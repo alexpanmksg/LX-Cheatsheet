@@ -1,0 +1,12 @@
+#!/bin/sh
+# The course runs Kali, which uses apt. This sandbox runs Alpine, which uses apk.
+name=$(basename "$0")
+echo "$name: this sandbox runs Alpine Linux, which uses apk instead of apt."
+case "$1" in
+  update)  echo "Use: sudo apk update        (refresh the package list)";;
+  upgrade) echo "Use: sudo apk upgrade       (install newer versions)";;
+  install) shift; echo "Use: sudo apk add $*      (install a package)";;
+  remove)  shift; echo "Use: sudo apk del $*      (remove a package)";;
+  *)       echo "apt update -> apk update, apt upgrade -> apk upgrade, apt install X -> apk add X";;
+esac
+exit 1

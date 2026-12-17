@@ -1,0 +1,10 @@
+#!/bin/sh
+# hostname with Debian/Kali's -I option added (Alpine's net-tools hostname has no -I).
+#   hostname -I   every IP address of this machine, except loopback, on one line
+# Everything else goes to the real net-tools hostname.
+case " $* " in
+  *" -I "*|*" --all-ip-addresses "*)
+    ip -o addr show scope global | awk '{split($4, a, "/"); printf "%s ", a[1]} END {print ""}'
+    ;;
+  *) exec /usr/libexec/hostname.net-tools "$@" ;;
+esac

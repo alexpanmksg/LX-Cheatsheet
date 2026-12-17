@@ -1,0 +1,7 @@
+
+  LX Cheatsheet sandbox: Alpine Linux 3.19 running in your browser.
+  You are logged in as student. Lab passwords: each user's password is
+  their username (student, tc, diana, bob, grace, eve, linuxsec); root is toor.
+  Practice files are in ~ and ~/logs. Nothing is saved: Reset or reload
+  gives you a fresh machine. The course uses apt (Kali); here it's apk.
+

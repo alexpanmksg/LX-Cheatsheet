@@ -1,0 +1,8 @@
+#!/bin/bash
+# RunMe: a tiny lab program. It needs the execute bit (chmod +x) and ./ to run.
+echo "RunMe started as user: $(whoami)"
+if [ "$(id -u)" -ne 0 ]; then
+  echo "Tip: some programs need root. Try: sudo ./RunMe"
+else
+  echo "Running with root privileges."
+fi

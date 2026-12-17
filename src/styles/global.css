@@ -1,0 +1,858 @@
+/* ==========================================================================
+   LX Cheatsheet: global styles
+   Tokens and shared classes come from Bit Lab (alexpanmksg/Bit-Lab, global.css).
+   Desktop-first. Phone overrides live in mobile.css (<= 760px).
+   ========================================================================== */
+
+/* ---- Design tokens ------------------------------------------------------ */
+:root {
+  /* surfaces */
+  --bg: #2a2a2a;          /* page background */
+  --bg-sidebar: #232323;  /* sidebar, inputs */
+  --ink-dark: #1d1d1d;    /* text on orange / sage */
+
+  /* brand */
+  --sage: #c9ddcc;        /* primary accent (headings, selected pills) */
+  --sage-light: #e6f0e7;
+  --orange: #f26b3a;      /* highlight (bands, selected bits) */
+  --orange-text: #f47a4f; /* orange used for text on dark */
+
+  /* text */
+  --text: #ecf1ec;
+  --text-soft: #d5ddd6;
+  --text-mid: #c3ccc4;
+  --text-muted: #a9b3aa;
+  --text-faint: #8d968e;
+
+  /* lines */
+  --line: #444;
+  --line-mid: #4e4e4e;
+  --line-strong: #555;
+  --line-sidebar: #3a3a3a;
+
+  /* errors */
+  --error-line: #ff8a8a;
+  --error-bg: #3a2525;
+  --error-text: #ffb4b4;
+  --answer-miss-bg: #3a2c26;
+
+  /* type */
+  --font-body: Inter, system-ui, sans-serif;
+  --font-display: 'Inter Tight', Inter, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* ---- Base --------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+button {
+  touch-action: manipulation;
+}
+
+a {
+  color: var(--sage);
+}
+a:hover {
+  color: var(--sage-light);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---- Typography helpers ------------------------------------------------- */
+.mono {
+  font-family: var(--font-mono);
+}
+.accent {
+  color: var(--orange-text);
+}
+.strong {
+  font-weight: 700;
+}
+.cap {
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sage);
+}
+.cap.muted {
+  color: var(--text-muted);
+}
+.h2 {
+  margin: 0;
+  font: 800 clamp(36px, 4vw, 54px) / 0.95 var(--font-display);
+  letter-spacing: -0.035em;
+  color: var(--sage);
+}
+.lead {
+  margin: 0;
+  max-width: 420px;
+  font: 500 14px/1.5 var(--font-body);
+  color: var(--text-muted);
+}
+.lbl {
+  display: block;
+  margin-bottom: 8px;
+  font: 700 11px var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.hatch {
+  background: repeating-linear-gradient(-45deg, var(--ink-dark) 0 5px, transparent 5px 10px);
+}
+
+/* ---- App shell ----------------------------------------------------------
+   Fills the browser window exactly. The page itself never scrolls: the
+   sidebar and the main panel each scroll on their own. */
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  overflow: hidden;
+  background: var(--bg);
+}
+.sidebar,
+.panel {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.sidebar {
+  flex: 0 0 250px;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 28px 22px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--line-sidebar);
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.panel {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 40px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ---- Sidebar ------------------------------------------------------------ */
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 20px;
+  border-bottom: 3px solid var(--sage);
+}
+.brand-name {
+  font: 800 46px/0.9 var(--font-display);
+  letter-spacing: -0.045em;
+  color: var(--sage);
+}
+.brand-tagline {
+  margin-top: 8px;
+  font: 700 17px/1.1 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--sage);
+}
+
+.tool-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tool-group-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tool-group-bar {
+  height: 5px;
+  margin-bottom: 6px;
+}
+.tool-group--run .tool-group-title {
+  color: var(--orange-text);
+}
+.tool-group--run .tool-group-bar {
+  background: var(--orange);
+}
+.tool-group--sage .tool-group-title {
+  color: var(--sage);
+}
+.tool-group--sage .tool-group-bar {
+  background: var(--sage);
+}
+
+/* Tool tabs. `.o` = orange group, `.m` = sage ("mint") group, `.on` = active. */
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-soft);
+  font: 600 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.tab:hover {
+  border-color: var(--sage);
+  color: var(--text);
+}
+.tab .n {
+  width: 18px;
+  font: 500 11px var(--font-mono);
+  color: var(--text-muted);
+}
+.tab.o.on {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--ink-dark);
+}
+.tab.m.on {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: var(--ink-dark);
+}
+.tab.on .n {
+  color: var(--ink-dark);
+}
+
+.cheat-sheet {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.credits {
+  padding-top: 12px;
+  border-top: 3px solid var(--sage);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.credits-text {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.credits-text strong {
+  color: var(--text);
+}
+.credits-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  align-self: flex-start;
+  border: 1px solid var(--orange);
+  color: var(--orange-text);
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+/* ---- Main panel header -------------------------------------------------- */
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 3px solid var(--sage);
+}
+.panel-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fullscreen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.fullscreen-error {
+  font-size: 13px;
+  color: var(--orange-text);
+}
+.fsbtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--sage);
+  background: transparent;
+  color: var(--sage);
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.fsbtn:hover,
+.fsbtn.on {
+  background: var(--sage);
+  color: var(--ink-dark);
+}
+
+.section-intro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 32px;
+}
+.section-intro-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---- Layout helpers used inside tools ---------------------------------- */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.stack--18 {
+  gap: 18px;
+}
+.row-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.row-wrap.tight {
+  gap: 8px;
+}
+.grow {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.align-end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Two-column tools that wrap to one column when narrow. */
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+.columns--wide-gap {
+  gap: 40px;
+}
+.column {
+  min-width: 0;
+}
+.column--360 {
+  flex: 1 1 360px;
+}
+.column--380 {
+  flex: 1 1 380px;
+}
+.column--420 {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Controls ----------------------------------------------------------- */
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+}
+.pill-group--stretch {
+  flex-wrap: nowrap;
+}
+.pill-group--stretch .pill {
+  flex: 1;
+}
+.pill {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 0;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-mid);
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.pill:hover {
+  border-color: var(--sage);
+  color: var(--text);
+}
+.pill.on {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: var(--ink-dark);
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 0;
+  border: 1px solid var(--orange);
+  background: transparent;
+  color: var(--orange-text);
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.chip:hover {
+  background: var(--orange);
+  color: var(--ink-dark);
+}
+.chip--mono {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.inp {
+  width: 100%;
+  height: 56px;
+  padding: 0 18px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 2px solid var(--sage);
+  background: var(--bg-sidebar);
+  color: var(--text);
+  font: 600 21px var(--font-mono);
+}
+.inp:focus {
+  outline: 2px solid var(--orange);
+  outline-offset: 0;
+}
+.inp.solved {
+  background: var(--sage);
+  color: var(--ink-dark);
+  border-bottom-color: var(--sage);
+}
+
+.error {
+  margin: 0;
+  padding: 14px 18px;
+  border-left: 4px solid var(--error-line);
+  background: var(--error-bg);
+  color: var(--error-text);
+  font-size: 14px;
+}
+
+
+/* ==========================================================================
+   LX Cheatsheet additions
+   ========================================================================== */
+
+/* Code-only colours for syntax highlighting. Not in the Bit Lab tokens:
+   orange stays for output, so strings and numbers get a muted sand instead. */
+:root {
+  --code-string: #e2c48f;
+  --code-number: #e2c48f;
+  --code-comment: #8d968e;
+  --code-def: #e6f0e7;
+}
+
+/* 16 tabs in the sidebar: a little shorter than Bit Lab's 54px. */
+.tab {
+  min-height: 44px;
+}
+.tool-nav {
+  gap: 18px;
+}
+.tool-group {
+  gap: 4px;
+}
+.brand-name {
+  font-size: 40px;
+}
+
+/* ---- Shell highlighting (src/components/shellTokens.js) -------------- */
+.tok-prompt {
+  color: var(--text-faint);
+  user-select: none;
+}
+.tok-cmd {
+  color: var(--sage);
+  font-weight: 700;
+}
+.tok-flag {
+  color: var(--sage-light);
+}
+.tok-string {
+  color: var(--code-string);
+}
+.tok-var {
+  color: var(--code-def);
+  font-weight: 700;
+}
+.tok-op {
+  color: var(--text-faint);
+  font-weight: 700;
+}
+.tok-comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+/* ---- Inline code in prose ---------------------------------------------- */
+.ic {
+  padding: 1px 5px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--line);
+  font: 500 0.92em var(--font-mono);
+  color: var(--text);
+  white-space: nowrap;
+}
+.lead .ic {
+  white-space: normal;
+}
+
+/* ---- Section content --------------------------------------------------- */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+.sheet-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sheet-block-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+/* Quick reference: rows of syntax and meaning, framed by a 2px sage rule. */
+.ref-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  column-gap: 32px;
+  border-top: 2px solid var(--sage);
+}
+.ref-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.ref-code {
+  font: 600 14px/1.5 var(--font-mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ref-text {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+/* Examples: code, then its output in an orange strip. */
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: 28px 32px;
+  align-items: start;
+}
+.example {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.example-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--sage);
+}
+.example-title {
+  font: 700 15px/1.3 var(--font-body);
+  color: var(--text);
+}
+.code {
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--bg-sidebar);
+  color: var(--text-soft);
+  font: 500 14px/1.65 var(--font-mono);
+  white-space: pre;
+  overflow-x: auto;
+  tab-size: 4;
+}
+.output {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 16px 12px;
+  background: var(--orange);
+  color: var(--ink-dark);
+}
+.output .k {
+  font: 700 10px var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.output pre {
+  margin: 0;
+  font: 600 14px/1.6 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.example-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Small sage ghost button ("Try it"). */
+.try {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--sage);
+  font: 700 11px var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.try:hover {
+  border-color: var(--sage);
+  background: var(--sage);
+  color: var(--ink-dark);
+}
+.try:focus-visible,
+.tab:focus-visible,
+.pill:focus-visible,
+.fsbtn:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 0;
+}
+
+/* Traps */
+.traps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.traps .error {
+  line-height: 1.5;
+}
+.traps .error .ic {
+  background: transparent;
+  border-color: var(--error-line);
+  color: var(--error-text);
+}
+
+/* ---- Sandbox --------------------------------------------------------- */
+.sbx {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.pg-actions .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.run {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--sage);
+  background: var(--sage);
+  color: var(--ink-dark);
+  font: 800 13px var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.run:hover {
+  background: var(--sage-light);
+}
+.run:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.run:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 0;
+}
+.kbd {
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  font: 600 11px var(--font-mono);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.pg-status {
+  margin-left: auto;
+  font: 600 12px var(--font-mono);
+  color: var(--text-muted);
+}
+.pg-status.busy {
+  color: var(--orange-text);
+}
+
+/* The terminal fills the panel's remaining height. */
+.sbx-screen {
+  position: relative;
+  height: clamp(360px, calc(100dvh - 330px), 900px);
+  padding: 12px 0 12px 14px;
+  background: var(--bg-sidebar);
+  border-top: 2px solid var(--sage);
+}
+.sbx-term {
+  width: 100%;
+  height: 100%;
+}
+.sbx-term .xterm-viewport {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.sbx-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: var(--bg-sidebar);
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+.sbx-overlay strong {
+  color: var(--text-soft);
+  font: 700 16px var(--font-body);
+}
+.sbx-overlay .error {
+  max-width: 520px;
+  text-align: left;
+}
+.sbx-bar {
+  width: min(360px, 100%);
+  height: 6px;
+  background: var(--line);
+  overflow: hidden;
+}
+.sbx-bar span {
+  display: block;
+  height: 100%;
+  background: var(--sage);
+  transition: width 0.2s;
+}
+.sbx-bar span.indeterminate {
+  width: 30% !important;
+  animation: sbx-slide 1.2s ease-in-out infinite;
+}
+@keyframes sbx-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sbx-bar span.indeterminate {
+    animation: none;
+  }
+}
+
+/* Line editor: phones only (mobile.css shows it). */
+.sbx-line {
+  display: none;
+}
+.pg-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-faint);
+}
+
+.tab-n {
+  margin-right: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+a.tab {
+  text-decoration: none;
+}
+.tab {
+  gap: 10px;
+  font-size: 13.5px;
+}
+.brand-name {
+  font-size: 38px;
+}

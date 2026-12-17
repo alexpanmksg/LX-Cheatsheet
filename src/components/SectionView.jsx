@@ -1,0 +1,79 @@
+import CodeBlock from './CodeBlock.jsx';
+import RichText from './RichText.jsx';
+import Icon from './Icon.jsx';
+
+const PLAY = 'M6 4l14 8-14 8V4Z';
+
+/** One cheatsheet section: quick reference, examples with output, and traps. */
+export default function SectionView({ section, onTry }) {
+  return (
+    <div className="sheet">
+      <section className="sheet-block" aria-labelledby={`${section.id}-ref`}>
+        <span className="cap" id={`${section.id}-ref`}>
+          Quick reference
+        </span>
+        <div className="ref-rows">
+          {section.ref.map(([code, text]) => (
+            <div className="ref-row" key={code}>
+              <code className="ref-code">{code}</code>
+              <span className="ref-text">{text}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="sheet-block" aria-labelledby={`${section.id}-ex`}>
+        <span className="cap" id={`${section.id}-ex`}>
+          Examples
+        </span>
+        <div className="examples">
+          {section.examples.map((ex, i) => (
+            <article className="example" key={ex.title}>
+              <div className="example-head">
+                <span className="example-title">
+                  <span className="tab-n mono">{`${section.num}.${i + 1}`}</span> {ex.title}
+                </span>
+                <button
+                  type="button"
+                  className="try"
+                  onClick={() => onTry(ex)}
+                  aria-label={`Run "${ex.title}" in the sandbox`}
+                >
+                  <Icon path={PLAY} size={12} />
+                  Try it
+                </button>
+              </div>
+              <CodeBlock code={ex.code} />
+              {ex.out !== undefined && (
+                <div className="output">
+                  <span className="k">{ex.check === false ? 'Output (example run)' : 'Output'}</span>
+                  <pre>{ex.out}</pre>
+                </div>
+              )}
+              {ex.note && (
+                <p className="example-note">
+                  <RichText text={ex.note} />
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {section.traps?.length > 0 && (
+        <section className="sheet-block" aria-labelledby={`${section.id}-traps`}>
+          <span className="cap" id={`${section.id}-traps`}>
+            Watch out
+          </span>
+          <div className="traps">
+            {section.traps.map((t) => (
+              <p className="error" key={t}>
+                <RichText text={t} />
+              </p>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
