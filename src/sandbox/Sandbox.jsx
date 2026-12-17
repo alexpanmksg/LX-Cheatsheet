@@ -172,6 +172,11 @@ export default function Sandbox({ snippet, visible }) {
         initial_state: { url: `${BASE}alpine/state.bin.zst` },
         preserve_mac_from_state_image: true,
         autostart: true,
+        // v86's own mouse and keyboard handlers listen on the whole page and
+        // cancel wheel, touch, arrow and Space events, so nothing scrolls.
+        // Input goes through xterm.js to the serial console instead.
+        disable_mouse: true,
+        disable_keyboard: true,
       });
       emu.current = e;
 
