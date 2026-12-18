@@ -4,7 +4,7 @@ Guidance for Claude Code in this repository. README.md is the human-facing guide
 
 ## What this is
 
-**LX Cheatsheet**: an 18-section Linux fundamentals cheatsheet plus an Alpine Linux 3.19 sandbox that runs in the browser (v86 + xterm.js). React 19 + Vite, plain JSX and CSS, same structure and design system as `alexpanmksg/PY-Cheatsheet` and `alexpanmksg/Bit-Lab`. Deployed to GitHub Pages at https://alexpanmksg.github.io/LX-Cheatsheet/ from `alexpanmksg/LX-Cheatsheet`, branch `main`.
+**LX Cheatsheet**: a 20-section Linux fundamentals cheatsheet plus an Alpine Linux 3.19 sandbox that runs in the browser (v86 + xterm.js). React 19 + Vite, plain JSX and CSS, same structure and design system as `alexpanmksg/PY-Cheatsheet` and `alexpanmksg/Bit-Lab`. Deployed to GitHub Pages at https://alexpanmksg.github.io/LX-Cheatsheet/ from `alexpanmksg/LX-Cheatsheet`, branch `main`.
 
 ## Commands
 
@@ -16,7 +16,7 @@ npm run check:snippets   # every example's `out` vs the real sandbox (needs sand
 npm run build
 ```
 
-Docker on this Mac is Colima (`colima start --vm-type vz`), binaries in `~/.local/bin`.
+Docker on the Mac is Colima (`colima start --vm-type vz`), binaries in `~/.local/bin`. On the Windows PC: start Docker Desktop, then `bash sandbox/build.sh` from Git Bash (`npm run sandbox:build` may pick WSL bash). `.gitattributes` forces LF: CRLF breaks the sandbox scripts and changes byte counts.
 
 ## Architecture
 
@@ -25,6 +25,8 @@ Docker on this Mac is Colima (`colima start --vm-type vz`), binaries in `~/.loca
 - `src/sandbox/config.js`: v86 settings shared by the browser, `build-state.mjs` and `vm.mjs`. The snapshot only restores into the same memory size and devices: change it, rebuild the sandbox.
 - `src/sandbox/Sandbox.jsx`: restores `public/alpine/state.bin.zst`; serial console ↔ xterm.js. Terminal size is sent with a hidden `stty` (output suppressed until the prompt returns) only when idle at the prompt.
 - `sandbox/`: Dockerfile + seed. Outputs must stay deterministic (fixed password salts, fixed file dates, seeded log generator), because the cheatsheet shows exact output.
+- ACLs: v86 9p can't store xattrs ("Setxattr not supported"), so `setfacl` only works in `~/shared`, a tmpfs mounted and filled at boot by `sandbox/files/acllab` (OpenRC service `acllab`). The snapshot captures it.
+- `src/components/PermCalc.jsx` + `permMath.js`: the permission calculator, shown on sections with `widget: 'permcalc'`.
 - Networking: v86 `fetch` backend. The guest can only reach URLs the browser can fetch (same-origin / CORS).
 
 ## Conventions

@@ -1,0 +1,8 @@
+#!/sbin/openrc-run
+description="ACL practice folder ~/shared (tmpfs, because 9p can't store ACLs)"
+depend() { need localmount; }
+start() {
+	ebegin "Mounting the ACL practice folder"
+	/usr/local/bin/acllab
+	eend $?
+}

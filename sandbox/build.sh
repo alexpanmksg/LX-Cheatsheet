@@ -22,11 +22,16 @@ docker build sandbox --platform linux/386 --tag "$IMAGE"
 
 echo "==> 3/4 v86 filesystem"
 mkdir -p "$WORK"
-if [ ! -x "$WORK/venv/bin/python" ]; then
-  python3 -m venv "$WORK/venv"
-  "$WORK/venv/bin/pip" install -q zstandard
+# venv layout: bin/python on macOS/Linux, Scripts/python.exe on Windows (Git Bash).
+venv_py() { for p in "$WORK/venv/bin/python" "$WORK/venv/Scripts/python.exe"; do [ -x "$p" ] && { echo "$p"; return; }; done; }
+if [ -z "$(venv_py)" ]; then
+  # On Windows `python3` can be the Microsoft Store stub, which fails; fall back to `python`.
+  SYS_PY=python3
+  python3 -c '' >/dev/null 2>&1 || SYS_PY=python
+  "$SYS_PY" -m venv "$WORK/venv"
+  "$(venv_py)" -m pip install -q zstandard
 fi
-PY="$WORK/venv/bin/python"
+PY="$(venv_py)"
 
 docker rm -f lx-alpine-export >/dev/null 2>&1 || true
 docker create --platform linux/386 --name lx-alpine-export "$IMAGE" >/dev/null

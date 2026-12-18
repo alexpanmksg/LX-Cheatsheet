@@ -209,3 +209,31 @@
     scroll-margin-top: 100px;
   }
 }
+
+/* Permission calculator: number box full width, switches share the row. */
+@media (max-width: 760px) {
+  .calc-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .calc-top .pill-group .pill {
+    flex: 1;
+  }
+  .calc-octal {
+    width: 100%;
+  }
+  .calc-grid {
+    grid-template-columns: 64px repeat(3, minmax(0, 1fr)) 40px;
+  }
+  .calc-class {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+  .calc-special .pill {
+    flex: 1;
+    padding: 0 8px;
+  }
+  .calc-actions .try {
+    min-height: 44px;
+  }
+}

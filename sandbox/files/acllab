@@ -1,0 +1,24 @@
+#!/bin/sh
+# ~/shared: the ACL practice folder.
+#
+# v86's 9p root filesystem can't store extended attributes ("Setxattr not
+# supported"), so setfacl fails everywhere on the main disk. tmpfs keeps ACLs
+# in RAM, and RAM is part of the saved snapshot, so this folder works in the
+# browser and in check:snippets alike. Run once at boot by /etc/init.d/acllab.
+set -e
+D=/home/student/shared
+mountpoint -q "$D" && exit 0
+mount -t tmpfs -o size=1m,mode=0755,uid=1000,gid=1000 acllab "$D"
+cd "$D"
+
+printf 'Q4 incident report\n3 failed logins from 10.0.4.15, account locked.\n' > report.txt
+mkdir -p project/src project/docs team
+printf '#!/bin/sh\necho "build ok"\n' > project/src/build.sh
+printf 'Project notes: ask student for access.\n' > project/docs/readme.md
+
+chmod 640 report.txt project/docs/readme.md
+chmod 750 project project/src project/docs project/src/build.sh
+chmod 775 team
+chown -R student:student "$D"
+# Fixed dates (1 Dec 2026, 09:00), like the rest of the lab, so ls -l output never changes.
+find "$D" -exec touch -h -d '2026-12-01 09:00:00' {} +

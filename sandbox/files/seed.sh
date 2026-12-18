@@ -5,6 +5,11 @@
 set -euo pipefail
 LAB=/tmp/lab
 
+# Docker on Windows copies every build file in as 755. Reset the lab files to
+# 644 (the scripts that should run are chmod-ed back below), so a build on
+# Windows makes the same machine as one on macOS or Linux.
+find "$LAB" -type f -exec chmod 644 {} +
+
 # ---------------------------------------------------------------- system
 # /etc/hostname and /etc/hosts are copied in by the Dockerfile (they're
 # read-only during RUN steps).
@@ -101,6 +106,28 @@ mkdir -p /tmp/runme && cp "$LAB/RunMe" /tmp/runme/RunMe && chmod 644 /tmp/runme/
 # Logs for Module 3.
 mkdir -p logs
 cp "$LAB/auth.log" "$LAB/auth2.log" logs/
+
+# perms: chmod, stat and SUID practice (Permissions module). Mixed modes on purpose.
+mkdir -p perms/project/configs perms/project/scripts
+printf '#!/bin/sh\necho "script ran"\n' > perms/script.sh
+printf '#!/bin/sh\necho "deployed"\n' > perms/deploy.sh
+printf '#!/bin/sh\necho "tool ran as $(whoami)"\n' > perms/tool
+printf 'Weekly report: all systems normal.\n' > perms/report.txt
+printf 'Read me, do not change me.\n' > perms/document.txt
+printf 'Notes from the permissions lab.\n' > perms/notes.txt
+printf 'host=db01\nport=5432\n' > perms/project/configs/db.conf
+printf 'name=lab\n' > perms/project/configs/app.conf
+printf '#!/bin/sh\necho run\n' > perms/project/scripts/run.sh
+printf '#!/bin/sh\necho setup\n' > perms/project/scripts/setup.sh
+chmod 700 perms/script.sh perms/project/configs
+chmod 644 perms/deploy.sh perms/document.txt perms/notes.txt perms/tool perms/project/configs/app.conf perms/project/scripts/run.sh
+chmod 664 perms/report.txt
+chmod 600 perms/project/configs/db.conf
+chmod 750 perms/project/scripts
+chmod 755 perms/project/scripts/setup.sh
+
+# shared: mount point of the ACL practice folder (tmpfs, see acllab).
+mkdir -p shared
 chown -R student:student "$H"
 chmod 755 "$H"
 
@@ -140,6 +167,9 @@ chmod 664 /var/log/wtmp
 install -m 755 "$LAB/netwatch" "$LAB/labclient" /usr/local/bin/
 install -m 755 "$LAB/init.d/netwatch" /etc/init.d/netwatch
 install -m 755 "$LAB/init.d/labclient" /etc/init.d/labclient
+# acllab: mounts ~/shared as tmpfs with ACL practice files (9p can't store ACLs).
+install -m 755 "$LAB/acllab" /usr/local/bin/acllab
+install -m 755 "$LAB/init.d/acllab" /etc/init.d/acllab
 
 # hostname -I: Kali has it, Alpine's net-tools hostname doesn't. Wrap it.
 mkdir -p /usr/libexec
