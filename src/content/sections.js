@@ -12,10 +12,13 @@
 //                                   passwords = answers to sudo / su prompts, in order
 //                                   note  = one short line under the example
 //   traps                         common mistakes, one sentence each (`code` in backticks)
+//   widget                        optional interactive tool under the quick reference
+//                                   ('permcalc' = the permission calculator)
 //
 // Content follows the NX201 Linux Fundamentals module books (Intro to Linux,
-// Linux Commands, Text Manipulation). The sandbox is Alpine Linux 3.19, so
-// where Kali and Alpine differ (apt vs apk) the section says so.
+// Linux Commands, Text Manipulation) and the Permissions module book (sections
+// 10–11). The sandbox is Alpine Linux 3.19, so where Kali and Alpine differ
+// (apt vs apk, the default umask) the section says so.
 
 export const SECTION_GROUPS = [
   { id: 'shell', title: '1: The shell' },
@@ -59,7 +62,7 @@ drwxr-xr-x  2 diana    diana    0 Dec  1 09:00 diana
 drwxr-xr-x  2 eve      eve      0 Dec  1 09:00 eve
 drwxr-xr-x  2 grace    grace    0 Dec  1 09:00 grace
 drwxr-xr-x  2 linuxsec linuxsec 0 Dec  1 09:00 linuxsec
-drwxr-xr-x 14 student  student  0 Dec  1 09:00 student
+drwxr-xr-x 16 student  student  0 Dec  1 09:00 student
 drwxr-xr-x  3 tc       tc       0 Dec  1 09:00 tc`,
         note: '`ls` lists, `-l` asks for the long format, `/home` is the folder to list.',
       },
@@ -393,9 +396,9 @@ pwd`,
         title: 'Names only',
         code: `ls`,
         cwd: '~',
-        out: ` -   Desktop     Extra_Practice   field_notes       maze            photo_001.jpg        user_info.txt
- 1   Documents   LinUx            forensics_cases  'my notes.txt'   readme.txt
- 2   Downloads   RunMe.zip        logs              navigation      screenshot_lab.jpg`,
+        out: ` -   Desktop     Extra_Practice   field_notes       maze            perms           screenshot_lab.jpg
+ 1   Documents   LinUx            forensics_cases  'my notes.txt'   photo_001.jpg   shared
+ 2   Downloads   RunMe.zip        logs              navigation      readme.txt      user_info.txt`,
       },
       {
         title: 'Files or folders? Read the first character',
@@ -780,26 +783,30 @@ eve:$1$Lx7eve07$6Yn0TblnGDOh121ioJmtU/:20423::::::`,
 
   // ---------------------------------------------------------------- 10
   {
-    id: 'privilege',
+    id: 'permissions',
     num: '10',
-    label: 'Permissions and sudo',
+    label: 'Permissions and chmod',
     group: 'system',
     icon: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
-    title: 'Permissions, sudo and su',
-    lead: 'Each file says who may read (r), write (w) and execute (x) it. `sudo` runs one command as root; `su` switches your whole session to another account.',
+    widget: 'permcalc',
+    title: 'Permissions and chmod',
+    lead: 'Every file has nine yes/no switches: read (r), write (w) and execute (x), once each for the owner, the group and everyone else. `chmod` changes them with a number (`755`) or a symbol (`u+x`).',
     ref: [
-      ['-rwxr-xr--', 'type · owner rwx · group r-x · everyone else r--'],
+      ['-rwxr-xr--', 'type · owner rwx · group r-x · others r--'],
+      ['-  d', 'First character: - file, d directory. Not a permission'],
       ['r  w  x  -', 'read, write, execute, not allowed'],
-      ['chmod +x file', 'Turn on the execute bit'],
+      ['x on a folder', 'You may cd into it and use what is inside'],
+      ['r=4  w=2  x=1', 'Add them per triad: rwx = 7, r-x = 5, r-- = 4, --- = 0'],
+      ['chmod 755 file', 'Set all nine bits at once: rwxr-xr-x'],
+      ['chmod 640 file', 'rw-r-----: owner reads and writes, group reads, others nothing'],
+      ['chmod u+x file', 'Add execute for the owner, leave the rest alone'],
+      ['chmod g-w,o-r file', 'Take write from the group and read from others'],
+      ['chmod a=r file', 'Read-only for everyone (u owner, g group, o others, a all)'],
+      ['chmod -R 750 dir', 'The folder and everything inside it'],
+      ['umask', 'What new files lose: 0022 gives files 644 and folders 755'],
+      ["stat -c '%A %a' file", 'The mode as letters and as a number'],
+      ['echo $?', 'Exit status of the last command: 0 worked, anything else failed'],
       ['./program', 'Run a program from this folder (the shell doesn’t search here by itself)'],
-      ['sudo command', 'One command as root. Asks for YOUR password'],
-      ['sudo -i  /  sudo su', 'A root shell until `exit`. Asks for YOUR password'],
-      ['su', 'Become root. Asks for ROOT’s password'],
-      ['su diana', 'Become diana, stay in the same folder'],
-      ['su - diana', 'Log in as diana: her home folder and settings'],
-      ['exit', 'Leave the switched session'],
-      ['su -s /bin/ash nobody -c \'whoami\'', 'Run one command as an account that has no login shell'],
-      ['passwd', 'Change your own password'],
     ],
     examples: [
       {
@@ -809,6 +816,126 @@ ls -ld /root`,
         out: `-bash: cd: /root: Permission denied
 drwx------ 2 root root 0 Dec  1 09:00 /root`,
         note: '`rwx------`: only root may enter.',
+      },
+      {
+        title: 'Split the string into triads',
+        code: `ls -l`,
+        cwd: '~/perms',
+        out: `total 4
+-rw-r--r-- 1 student student 26 Dec  1 09:00 deploy.sh
+-rw-r--r-- 1 student student 27 Dec  1 09:00 document.txt
+-rw-r--r-- 1 student student 32 Dec  1 09:00 notes.txt
+drwxr-xr-x 4 student student  0 Dec  1 09:00 project
+-rw-rw-r-- 1 student student 35 Dec  1 09:00 report.txt
+-rwx------ 1 student student 28 Dec  1 09:00 script.sh
+-rw-r--r-- 1 student student 39 Dec  1 09:00 tool`,
+        note: 'Drop the first character, then read in threes. `script.sh` is `rwx` `---` `---`: only the owner can do anything.',
+      },
+      {
+        title: 'Letters and numbers side by side',
+        code: `stat -c '%A %a %n' *`,
+        cwd: '~/perms',
+        out: `-rw-r--r-- 644 deploy.sh
+-rw-r--r-- 644 document.txt
+-rw-r--r-- 644 notes.txt
+drwxr-xr-x 755 project
+-rw-rw-r-- 664 report.txt
+-rwx------ 700 script.sh
+-rw-r--r-- 644 tool`,
+        note: '`rw-` = 4+2+0 = 6, `r--` = 4, `rwx` = 7, `---` = 0. The leading `d` or `-` never adds a digit.',
+      },
+      {
+        title: 'Why /etc/shadow is 640',
+        code: `ls -l /etc/shadow
+stat -c '%a' /etc/shadow`,
+        out: `-rw-r----- 1 root shadow 1234 Dec  1 09:00 /etc/shadow
+640`,
+        note: 'Root reads and writes, the `shadow` group reads, everyone else gets nothing: password hashes stay locked away.',
+      },
+      {
+        title: 'A number replaces all nine bits',
+        code: `stat -c '%A %a %n' report.txt
+chmod 744 report.txt
+stat -c '%A %a %n' report.txt`,
+        cwd: '~/perms',
+        out: `-rw-rw-r-- 664 report.txt
+-rwxr--r-- 744 report.txt`,
+        note: 'Owner `rwx` = 7, group `r--` = 4, others `r--` = 4. The group lost its `w`, because a number sets everything.',
+      },
+      {
+        title: 'A symbol changes one bit',
+        code: `chmod u+x deploy.sh
+stat -c '%A %a %n' deploy.sh
+./deploy.sh`,
+        cwd: '~/perms',
+        out: `-rwxr--r-- 744 deploy.sh
+deployed`,
+        note: '`u+x` added execute for the owner and left group and others as they were.',
+      },
+      {
+        title: 'Several classes in one go',
+        code: `chmod g-w,o-r report.txt
+chmod a=r document.txt
+stat -c '%A %a %n' report.txt document.txt`,
+        cwd: '~/perms',
+        out: `-rwxr----- 740 report.txt
+-r--r--r-- 444 document.txt`,
+        note: '`a=r` sets read-only for all three classes and clears every `w` and `x`.',
+      },
+      {
+        title: 'From a number to letters',
+        code: `chmod 777 notes.txt
+stat -c '%A %a %n' notes.txt
+chmod 755 notes.txt
+stat -c '%A %a %n' notes.txt`,
+        cwd: '~/perms',
+        out: `-rwxrwxrwx 777 notes.txt
+-rwxr-xr-x 755 notes.txt`,
+        note: 'They start the same. Only `777` gives the group and others `w`: compare digit by digit.',
+      },
+      {
+        title: 'chmod -R reaches every file',
+        code: `find project -printf '%m %p\\n' | sort -k2
+chmod -R 755 project
+find project -printf '%m %p\\n' | sort -k2`,
+        cwd: '~/perms',
+        out: `755 project
+700 project/configs
+644 project/configs/app.conf
+600 project/configs/db.conf
+750 project/scripts
+644 project/scripts/run.sh
+755 project/scripts/setup.sh
+755 project
+755 project/configs
+755 project/configs/app.conf
+755 project/configs/db.conf
+755 project/scripts
+755 project/scripts/run.sh
+755 project/scripts/setup.sh`,
+        note: 'Every item now matches, but the `.conf` files became executable and `db.conf` became readable by everyone.',
+      },
+      {
+        title: 'What a new file gets',
+        code: `umask
+touch new.txt
+mkdir newdir
+stat -c '%A %a %n' new.txt newdir`,
+        cwd: '~/perms',
+        out: `0022
+-rw-r--r-- 644 new.txt
+drwxr-xr-x 755 newdir`,
+        note: 'Files start from 666 and folders from 777, then the umask takes bits away. The course’s Kali machine shows 664, which is a umask of 0002.',
+      },
+      {
+        title: 'Did it work? Read $?',
+        code: `ls /etc/hostname; echo $?
+ls /nosuchfile; echo $?`,
+        out: `/etc/hostname
+0
+ls: cannot access '/nosuchfile': No such file or directory
+2`,
+        note: '`0` means success. Anything else is an error. Check it right away: the next command replaces it.',
       },
       {
         title: 'Extract, mark executable, run',
@@ -826,15 +953,227 @@ ls -l RunMe
 -rwxr-xr-x 1 student student 266 Dec  1 09:00 RunMe
 RunMe started as user: student
 Tip: some programs need root. Try: sudo ./RunMe`,
-        note: 'No `x`, no run. After `chmod +x` the owner has `rwx` and it runs.',
+        note: 'No `x`, no run. `chmod +x` with no class means `a+x`, minus what the umask blocks.',
+      },
+    ],
+    traps: [
+      'The first character is the type (`-` file, `d` folder), not a permission. Count the nine letters after it in threes.',
+      'A dash still counts as a position worth 0: `-wx` is 0+2+1 = 3.',
+      '`chmod 755` replaces all nine bits; `chmod u+x` changes one. Use the number when you know the target.',
+      '`777` and `755` look alike at a glance. Check the group and others digits one at a time.',
+      '`chmod -R 755` makes every file executable, documents included. Look inside first: there is no undo.',
+      '`x` on a folder means “may enter”. With `r` but no `x` you see the names but can’t open anything.',
+      'A program that says `Permission denied` may just be missing its `x` bit: check `ls -l`.',
+      'Typing `RunMe` without `./` gives “command not found”, or runs a different program with the same name.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 11
+  {
+    id: 'special',
+    num: '11',
+    label: 'Special bits and ACLs',
+    group: 'system',
+    icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+    title: 'Special bits and access control lists',
+    lead: 'A fourth digit in front of the mode adds special behaviour: the sticky bit (1) protects files in shared folders, SUID (4) runs a program as its owner. ACLs add extra named users and groups on top of owner, group and others.',
+    ref: [
+      ['chmod 1775 dir  /  chmod +t dir', 'Sticky bit: only a file’s owner may delete it here (like /tmp)'],
+      ['drwxrwxr-t', 't in the others’ x spot = sticky bit'],
+      ['chmod 4750 file  /  chmod u+s file', 'SUID: the program runs as its owner, whoever starts it'],
+      ['-rwsr-x---', 's in the owner’s x spot = SUID'],
+      ['find / -perm -4000 2>/dev/null', 'Every file with SUID set'],
+      ['getfacl file', 'Owner, named users, group, named groups, mask, others'],
+      ['setfacl -m u:bob:r-- file', 'Give the user bob his own r-- entry'],
+      ['setfacl -m g:analysts:r-x file', 'Give the group analysts its own r-x entry'],
+      ['setfacl -R -m g:analysts:r-x dir', 'The same entry on the folder and everything in it now'],
+      ['setfacl -d -m g:analysts:rwx dir', 'Default ACL: files made in dir later get the entry too'],
+      ['getfacl -d dir', 'Only the default ACL'],
+      ['mask::r--', 'Ceiling for named entries and the group: rwx under it means r--'],
+      ['setfacl -x u:bob file  /  setfacl -b file', 'Remove one entry / every ACL entry'],
+      ['-rw-r-----+', 'A + after the mode in ls -l: this file has an ACL'],
+    ],
+    examples: [
+      {
+        title: 'The sticky bit on /tmp',
+        code: `stat -c '%A %a %n' /tmp`,
+        out: `drwxrwxrwt 1777 /tmp`,
+        note: 'Everyone may write in /tmp, but the `t` means you can only delete your own files.',
       },
       {
+        title: 'A sticky team folder',
+        code: `mkdir team
+chmod 1775 team
+stat -c '%A %a %n' team`,
+        cwd: '~/perms',
+        out: `drwxrwxr-t 1775 team`,
+        note: 'The `1` in front is the sticky bit; `775` is the usual owner, group and others part.',
+      },
+      {
+        title: 'Add SUID to a program',
+        code: `chmod 750 tool
+chmod u+s tool
+ls -l tool`,
+        cwd: '~/perms',
+        out: `-rwsr-x--- 1 student student 39 Dec  1 09:00 tool`,
+        note: 'The owner’s `rwx` became `rws`. `chmod 4750 tool` does the same in one step.',
+      },
+      {
+        title: 'Find SUID programs',
+        code: `find /usr /bin /sbin -type f -perm -4000 2>/dev/null`,
+        out: `/usr/bin/chage
+/usr/bin/chfn
+/usr/bin/chsh
+/usr/bin/expiry
+/usr/bin/gpasswd
+/usr/bin/passwd
+/usr/bin/sudo
+/bin/bbsuid
+/bin/mount
+/bin/su
+/bin/umount`,
+        note: '`passwd`, `su` and `sudo` need root to do their job for ordinary users, so they carry SUID. Attackers and administrators both check this list.',
+      },
+      {
+        title: 'Read a file’s ACL',
+        code: `ls -l report.txt
+getfacl report.txt`,
+        cwd: '~/shared',
+        out: `-rw-r----- 1 student student 67 Dec  1 09:00 report.txt
+# file: report.txt
+# owner: student
+# group: student
+user::rw-
+group::r--
+other::---`,
+        note: 'No named entries yet: `user::`, `group::` and `other::` are the normal three triads.',
+      },
+      {
+        title: 'Outside the group, bob gets nothing',
+        code: `su bob -c 'cat ~student/shared/report.txt'`,
+        cwd: '~/shared',
+        passwords: ['bob'],
+        out: `Password: 
+cat: /home/student/shared/report.txt: Permission denied`,
+        note: 'bob is not the owner and not in the group, so he falls into others: `---`.',
+      },
+      {
+        title: 'Give one user access',
+        code: `setfacl -m u:bob:r-- report.txt
+getfacl report.txt
+su bob -c 'cat ~student/shared/report.txt'`,
+        cwd: '~/shared',
+        passwords: ['bob'],
+        out: `# file: report.txt
+# owner: student
+# group: student
+user::rw-
+user:bob:r--
+group::r--
+mask::r--
+other::---
+Password: 
+Q4 incident report
+3 failed logins from 10.0.4.15, account locked.`,
+        note: 'A named entry for bob, nothing else changed. `ls -l` now shows `-rw-r-----+`.',
+      },
+      {
+        title: 'The mask caps named entries',
+        code: `setfacl -m u:bob:rwx report.txt
+setfacl -m m::r-- report.txt
+getfacl report.txt`,
+        cwd: '~/shared',
+        out: `# file: report.txt
+# owner: student
+# group: student
+user::rw-
+user:bob:rwx			#effective:r--
+group::r--
+mask::r--
+other::---`,
+        note: 'bob’s line says `rwx` (7), but the mask lets only `r--` (4) through. Read both lines before you answer.',
+      },
+      {
+        title: 'One group entry for a whole folder',
+        code: `setfacl -R -m g:analysts:r-x project
+getfacl project/docs/readme.md
+su diana -c 'cat ~student/shared/project/docs/readme.md'`,
+        cwd: '~/shared',
+        passwords: ['diana'],
+        out: `# file: project/docs/readme.md
+# owner: student
+# group: student
+user::rw-
+group::r--
+group:analysts:r-x
+mask::r-x
+other::---
+Password: 
+Project notes: ask student for access.`,
+        note: 'diana is in analysts. `-R` put the entry on every folder and file that existed when it ran.',
+      },
+      {
+        title: 'New files need a default ACL',
+        code: `getfacl -d team
+setfacl -d -m g:analysts:rwx team
+touch team/plan.txt
+getfacl team/plan.txt`,
+        cwd: '~/shared',
+        out: `# file: team
+# owner: student
+# group: student
+# file: team/plan.txt
+# owner: student
+# group: student
+user::rw-
+group::rwx			#effective:rw-
+group:analysts:rwx		#effective:rw-
+mask::rw-
+other::r--`,
+        note: 'The first three lines are `getfacl -d team`: a header and no entries, so nothing to inherit yet. After `setfacl -d`, new files copy the entry, capped by the mask.',
+      },
+    ],
+    traps: [
+      '`ls -l` only shows a `+` for an ACL. Run `getfacl` to see who else has access.',
+      'Check the mask: `user:bob:rwx` under `mask::r--` means bob can only read.',
+      '`setfacl -R` only reaches files that exist now. Files made later need a default ACL (`setfacl -d`).',
+      'Named entries read like any triad: `rw-` = 6, `r-x` = 5. `user::` and `other::` are the owner and others, not named entries.',
+      'Linux ignores SUID on shell scripts. `ls -l` still shows the `s`, and `find -perm -4000` still lists them.',
+      'A capital `S` or `T` means the special bit is set but the `x` under it is not.',
+      'In the sandbox, ACLs only work inside `~/shared`: the main disk can’t store them.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 12
+  {
+    id: 'sudo',
+    num: '12',
+    label: 'sudo and su',
+    group: 'system',
+    icon: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z',
+    title: 'sudo and su',
+    lead: '`sudo` runs one command as root and asks for your own password. `su` switches your whole session to another account and asks for that account’s password.',
+    ref: [
+      ['sudo command', 'One command as root. Asks for YOUR password'],
+      ['sudo -i  /  sudo su', 'A root shell until `exit`. Asks for YOUR password'],
+      ['su', 'Become root. Asks for ROOT’s password'],
+      ['su diana', 'Become diana, stay in the same folder'],
+      ['su - diana', 'Log in as diana: her home folder and settings'],
+      ["su bob -c 'command'", 'Run one command as bob, then come straight back'],
+      ['exit', 'Leave the switched session'],
+      ['su -s /bin/ash nobody -c \'whoami\'', 'Run one command as an account that has no login shell'],
+      ['passwd', 'Change your own password'],
+    ],
+    examples: [
+      {
         title: 'Run it as root',
-        code: `sudo ./RunMe`,
+        code: `unzip -oq RunMe.zip && chmod +x RunMe
+sudo ./RunMe`,
         cwd: '~',
         out: `[sudo] password for student: 
 RunMe started as user: root
 Running with root privileges.`,
+        note: 'The first line repeats section 10 quietly. sudo asks for your own password (`student`).',
       },
       {
         title: 'su vs su -',
@@ -865,16 +1204,14 @@ nobody`,
     ],
     traps: [
       '`sudo` and `sudo su` ask for your password; `su` and `su - user` ask for the target account’s password.',
-      'A program that says `Permission denied` may just be missing its `x` bit: check `ls -l`.',
-      'Typing `RunMe` without `./` gives “command not found”, or runs a different program with the same name.',
       'Leave root shells with `exit` as soon as you are done.',
     ],
   },
 
-  // ---------------------------------------------------------------- 11
+  // ---------------------------------------------------------------- 13
   {
     id: 'software',
-    num: '11',
+    num: '13',
     label: 'Installing software',
     group: 'system',
     icon: 'M12 3v12M7 10l5 5 5-5M4 21h16',
@@ -952,10 +1289,10 @@ total 540
     ],
   },
 
-  // ---------------------------------------------------------------- 12
+  // ---------------------------------------------------------------- 14
   {
     id: 'processes',
-    num: '12',
+    num: '14',
     label: 'Processes',
     group: 'system',
     icon: 'M3 12h4l3-8 4 16 3-8h4',
@@ -1014,10 +1351,10 @@ student   2508  0.0  0.2   1676   612 ttyS0    S+   10:48   0:00 grep nc -lk`,
     ],
   },
 
-  // ---------------------------------------------------------------- 13
+  // ---------------------------------------------------------------- 15
   {
     id: 'network',
-    num: '13',
+    num: '15',
     label: 'Networking',
     group: 'system',
     icon: 'M12 3v6M5 15v-3h14v3M3 15h4v6H3zM10 15h4v6h-4zM17 15h4v6h-4z',
@@ -1130,10 +1467,10 @@ wtmp begins Tue Dec  1 06:00:00 2026`,
     ],
   },
 
-  // ---------------------------------------------------------------- 14
+  // ---------------------------------------------------------------- 16
   {
     id: 'logs',
-    num: '14',
+    num: '16',
     label: 'Logs and pipes',
     group: 'text',
     icon: 'M4 5h16M4 10h16M4 15h10M4 20h7',
@@ -1199,10 +1536,10 @@ wc -l auth.log`,
     ],
   },
 
-  // ---------------------------------------------------------------- 15
+  // ---------------------------------------------------------------- 17
   {
     id: 'grep',
-    num: '15',
+    num: '17',
     label: 'Searching with grep',
     group: 'text',
     icon: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM21 21l-5-5',
@@ -1296,10 +1633,10 @@ Apr 20 02:19:03 webserver01 sudo:   www-data : TTY=pts/0 ; PWD=/tmp ; USER=root 
     ],
   },
 
-  // ---------------------------------------------------------------- 16
+  // ---------------------------------------------------------------- 18
   {
     id: 'wc',
-    num: '16',
+    num: '18',
     label: 'Counting with wc',
     group: 'text',
     icon: 'M5 9h14M5 15h14M10 3 8 21M16 3l-2 18',
@@ -1355,10 +1692,10 @@ grep 'Accepted password' auth.log | grep 'profile1' | wc -l`,
     ],
   },
 
-  // ---------------------------------------------------------------- 17
+  // ---------------------------------------------------------------- 19
   {
     id: 'headtail',
-    num: '17',
+    num: '19',
     label: 'head and tail',
     group: 'text',
     icon: 'M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5',
@@ -1413,10 +1750,10 @@ cat -n auth.log | head -n 99 | tail -n 1`,
     ],
   },
 
-  // ---------------------------------------------------------------- 18
+  // ---------------------------------------------------------------- 20
   {
     id: 'awk',
-    num: '18',
+    num: '20',
     label: 'awk, sort, uniq',
     group: 'text',
     icon: 'M4 4h4v16H4zM10 4h4v16h-4zM16 4h4v16h-4z',

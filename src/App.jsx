@@ -8,9 +8,13 @@ import { SECTIONS, SANDBOX } from './content/sections.js';
 
 const ALL = [...SECTIONS, SANDBOX];
 
+// Old section ids that were split or renamed, so shared links still land somewhere sensible.
+const RENAMED = { privilege: 'permissions' };
+
 /** The section id from the URL hash (#/grep), or the first section. */
 function idFromHash() {
-  const id = window.location.hash.replace(/^#\/?/, '');
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  const id = RENAMED[raw] ?? raw;
   return ALL.some((s) => s.id === id) ? id : SECTIONS[0].id;
 }
 

@@ -5,7 +5,7 @@ import { tokenizeShell } from '../components/shellTokens.js';
 // Whether each example prints what it says is checked in the real sandbox by
 // `npm run check:snippets`. These tests check the shape the UI relies on.
 describe('cheatsheet content', () => {
-  it('has the 18 sections in course order', () => {
+  it('has the 20 sections in course order', () => {
     expect(SECTIONS.map((s) => s.label)).toEqual([
       'Command anatomy',
       'Who and where am I',
@@ -16,7 +16,9 @@ describe('cheatsheet content', () => {
       'Create, copy, move',
       'Reading a session',
       'Users and accounts',
-      'Permissions and sudo',
+      'Permissions and chmod',
+      'Special bits and ACLs',
+      'sudo and su',
       'Installing software',
       'Processes',
       'Networking',
@@ -28,7 +30,7 @@ describe('cheatsheet content', () => {
     ]);
   });
 
-  it('numbers sections 01–18 with unique ids', () => {
+  it('numbers sections 01–20 with unique ids', () => {
     expect(SECTIONS.map((s) => s.num)).toEqual(SECTIONS.map((_, i) => String(i + 1).padStart(2, '0')));
     const ids = [...SECTIONS, SANDBOX].map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -37,6 +39,10 @@ describe('cheatsheet content', () => {
   it('puts every section in a known group', () => {
     const groups = SECTION_GROUPS.map((g) => g.id);
     for (const s of [...SECTIONS, SANDBOX]) expect(groups).toContain(s.group);
+  });
+
+  it('only uses widgets SectionView knows', () => {
+    for (const s of SECTIONS) if (s.widget) expect(['permcalc']).toContain(s.widget);
   });
 
   it('has unique example titles (check:snippets --fix finds examples by title)', () => {

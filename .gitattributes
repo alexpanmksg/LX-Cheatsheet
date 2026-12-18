@@ -1,0 +1,3 @@
+# Unix line endings everywhere: the sandbox scripts and practice files run
+# inside Linux, and example output counts bytes.
+* text=auto eol=lf

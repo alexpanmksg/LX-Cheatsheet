@@ -11,11 +11,11 @@ ENV KERNEL=virt
 RUN apk add --no-cache \
       openrc alpine-base agetty alpine-conf linux-$KERNEL linux-firmware-none \
       bash bash-completion coreutils grep gawk sed findutils diffutils procps-ng psmisc \
-      util-linux util-linux-login util-linux-misc shadow sudo \
+      util-linux util-linux-login util-linux-misc shadow sudo acl \
       iproute2 net-tools wget curl unzip zip tree file \
       mandoc mandoc-apropos man-pages less nano cmatrix ncurses-terminfo-base ncurses-terminfo \
       bash-doc coreutils-doc grep-doc gawk-doc sed-doc findutils-doc procps-ng-doc \
-      util-linux-doc shadow-doc sudo-doc iproute2-doc net-tools-doc wget-doc curl-doc \
+      util-linux-doc shadow-doc sudo-doc acl-doc iproute2-doc net-tools-doc wget-doc curl-doc \
       unzip-doc zip-doc less-doc nano-doc cmatrix-doc tree-doc file-doc
 
 # Lab users, files, logs and services. Everything the cheatsheet examples use.
@@ -33,7 +33,7 @@ RUN printf 'auto lo\niface lo inet loopback\n\nauto eth0\niface eth0 inet dhcp\n
 # https://wiki.alpinelinux.org/wiki/Alpine_Linux_in_a_chroot#Preparing_init_services
 RUN for i in devfs dmesg mdev hwdrivers; do rc-update add $i sysinit; done \
  && for i in hwclock modules sysctl hostname syslog bootmisc networking; do rc-update add $i boot; done \
- && rc-update add netwatch default && rc-update add labclient default \
+ && rc-update add netwatch default && rc-update add labclient default && rc-update add acllab default \
  && rc-update add killprocs shutdown
 
 # Initramfs with the 9p modules v86 boots from.

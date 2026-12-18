@@ -1,6 +1,7 @@
 import CodeBlock from './CodeBlock.jsx';
 import RichText from './RichText.jsx';
 import Icon from './Icon.jsx';
+import PermCalc from './PermCalc.jsx';
 
 const PLAY = 'M6 4l14 8-14 8V4Z';
 
@@ -21,6 +22,15 @@ export default function SectionView({ section, onTry }) {
           ))}
         </div>
       </section>
+
+      {section.widget === 'permcalc' && (
+        <section className="sheet-block" aria-labelledby={`${section.id}-calc`}>
+          <span className="cap" id={`${section.id}-calc`}>
+            Permission calculator
+          </span>
+          <PermCalc onTry={onTry} />
+        </section>
+      )}
 
       <section className="sheet-block" aria-labelledby={`${section.id}-ex`}>
         <span className="cap" id={`${section.id}-ex`}>

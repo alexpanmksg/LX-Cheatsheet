@@ -8,26 +8,27 @@ A Linux cheatsheet for beginners, one page per topic, with a **real Alpine Linux
 
 | # | Section | # | Section |
 |---|---------|---|---------|
-| 01 | Command anatomy | 10 | Permissions and sudo |
-| 02 | Who and where am I | 11 | Installing software |
-| 03 | Getting help | 12 | Processes |
-| 04 | Paths and cd | 13 | Networking |
-| 05 | Listing and finding | 14 | Logs and pipes |
-| 06 | Reading with cat | 15 | Searching with grep |
-| 07 | Create, copy, move | 16 | Counting with wc |
-| 08 | Reading a session | 17 | head and tail |
-| 09 | Users and accounts | 18 | awk, sort, uniq |
+| 01 | Command anatomy | 11 | Special bits and ACLs |
+| 02 | Who and where am I | 12 | sudo and su |
+| 03 | Getting help | 13 | Installing software |
+| 04 | Paths and cd | 14 | Processes |
+| 05 | Listing and finding | 15 | Networking |
+| 06 | Reading with cat | 16 | Logs and pipes |
+| 07 | Create, copy, move | 17 | Searching with grep |
+| 08 | Reading a session | 18 | Counting with wc |
+| 09 | Users and accounts | 19 | head and tail |
+| 10 | Permissions and chmod | 20 | awk, sort, uniq |
 | ▶ | **Sandbox** | | |
 
-Each section has a quick-reference table, worked examples with their output (in orange), and a "Watch out" list of common mistakes. The content follows the NX201 Linux Fundamentals module books (Intro to Linux, Linux Commands, Text Manipulation).
+Each section has a quick-reference table, worked examples with their output (in orange), and a "Watch out" list of common mistakes. The content follows the NX201 Linux Fundamentals module books (Intro to Linux, Linux Commands, Text Manipulation, Permissions). Section 10 also has a **permission calculator**: flip the r/w/x switches or type a number and see the `ls -l` string and the `chmod` command.
 
 **Sandbox:** Alpine Linux 3.19 (32-bit x86) running in [v86](https://github.com/copy/v86), an x86 emulator compiled to WebAssembly, with an [xterm.js](https://xtermjs.org/) terminal.
 
 - Everything runs in your browser tab. GitHub Pages only serves the files.
 - The site restores a snapshot of an already-booted machine, so it's ready in seconds. The first visit downloads the snapshot; after that it's cached.
 - You're logged in as `student`. Every lab user's password is their own name (`student`, `tc`, `diana`, `bob`, `grace`, `eve`, `linuxsec`); root's is `toor`.
-- Practice files: `~` (field notes, forensics cases, the maze, `RunMe.zip`, files named `-` and `my notes.txt`), `/home/tc/3/f1…f29`, and the logs in `~/logs` (`auth.log`, `auth2.log`). All made-up data.
-- GNU tools (coreutils, grep, gawk, procps, util-linux, net-tools, iproute2), `sudo`, `man` pages, `nano`, `less`, `cmatrix`.
+- Practice files: `~` (field notes, forensics cases, the maze, `RunMe.zip`, files named `-` and `my notes.txt`), `/home/tc/3/f1…f29`, the logs in `~/logs` (`auth.log`, `auth2.log`), chmod practice files in `~/perms`, and the ACL practice folder `~/shared`. All made-up data.
+- GNU tools (coreutils, grep, gawk, procps, util-linux, net-tools, iproute2), `getfacl`/`setfacl`, `sudo`, `man` pages, `nano`, `less`, `cmatrix`.
 - Every example has a **Try it** button that types the command into the sandbox and runs it.
 - **Reset** gives you a fresh machine. Nothing is saved between visits.
 - On phones there's a command box with Tab, ↑ and q keys under the terminal.
@@ -36,11 +37,13 @@ Differences from the course's Kali machine:
 
 - **Packages:** Alpine uses `apk`, not `apt`. Typing `apt` or `apt-get` explains the `apk` equivalent. The course tools are preinstalled.
 - **Internet:** limited. The browser lets the machine download only files from this site (for example `wget http://alexpanmksg.github.io/LX-Cheatsheet/lab/auth.log`); `ping` and other sites won't work.
+- **ACLs:** only work inside `~/shared`. The emulator's disk can't store them, so that folder is an in-memory filesystem (tmpfs) set up at boot.
+- **Default permissions:** Alpine's umask is `0022`, so new files get 644. The course book says 664 (a umask of `0002`).
 - **`hostname -I`:** Alpine's `hostname` lacks `-I`, so the sandbox adds a small wrapper (`/bin/hostname`) that prints every non-loopback address, like Kali.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org/) 22 or newer. Building the sandbox also needs Docker and Python 3.
+You need [Node.js](https://nodejs.org/) 22 or newer. Building the sandbox also needs Docker and Python 3. On Windows, start Docker Desktop and run `bash sandbox/build.sh` from Git Bash instead of `npm run sandbox:build`.
 
 ```bash
 npm install
@@ -67,6 +70,8 @@ src/
     CodeBlock.jsx             Read-only highlighted shell commands
     shellTokens.js            The shell highlighter
     RichText.jsx              `backticks` → inline code
+    PermCalc.jsx              Permission calculator (section 10)
+    permMath.js               r/w/x ↔ octal ↔ ls -l string, tested in permMath.test.js
   sandbox/
     Sandbox.jsx               v86 + xterm.js, Reset, Try it, phone input
     config.js                 v86 settings shared with the build and check scripts
@@ -76,6 +81,7 @@ src/
 sandbox/
   Dockerfile                Alpine 3.19 i386 + packages + lab seed
   files/seed.sh             Lab users, files, logs and services
+  files/acllab              Mounts ~/shared (tmpfs) at boot: the only place ACLs work
   build.sh                  Docker image → v86 9p filesystem → snapshot
   tools/                    fs2json.py, copy-to-sha256.py from v86 (BSD-2-Clause)
 scripts/
