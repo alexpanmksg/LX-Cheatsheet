@@ -683,6 +683,30 @@ a:hover {
   outline-offset: 0;
 }
 
+/* Link to the scrolling explainer (public/explainer/). */
+.explainer-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--sage);
+  color: var(--sage);
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.explainer-link:hover {
+  background: var(--sage);
+  color: var(--ink-dark);
+}
+.explainer-link:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 0;
+}
+
 /* Permission calculator (PermCalc.jsx). Sage = what's switched on;
    orange only for the result. */
 .calc {
