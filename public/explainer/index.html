@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Who is allowed to do what on a Linux machine: users, groups, sudo, file permissions, umask, special bits and ACLs, explained one scene at a time." />
+    <meta name="theme-color" content="#2A2A2A" />
+    <title>Linux permissions, explained · LX Cheatsheet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#scene-1">Skip to the first scene</a>
+
+    <header class="topbar">
+      <a class="back" href="../#/permissions">← Cheatsheet</a>
+      <span class="title">Linux permissions, explained</span>
+      <button class="index-toggle" type="button" aria-expanded="false" aria-controls="scene-index">Scenes</button>
+      <span class="progress" aria-hidden="true"></span>
+    </header>
+
+    <nav class="scene-index" id="scene-index" aria-label="Scenes" hidden>
+      <ol>
+        <li><a href="#scene-1"><span>01</span>Root: the master key</a></li>
+        <li><a href="#scene-2"><span>02</span>sudo: borrowing the key</a></li>
+        <li><a href="#scene-3"><span>03</span>Anatomy of a sudoers rule</a></li>
+        <li><a href="#scene-4"><span>04</span>What adduser creates</a></li>
+        <li><a href="#scene-5"><span>05</span>Groups</a></li>
+        <li><a href="#scene-6"><span>06</span>Reading a permission string</a></li>
+        <li><a href="#scene-7"><span>07</span>Octal: 4, 2, 1</a></li>
+        <li><a href="#scene-8"><span>08</span>Files vs folders</a></li>
+        <li><a href="#scene-9"><span>09</span>umask: masking tape</a></li>
+        <li><a href="#scene-10"><span>10</span>Shared folders and setgid</a></li>
+        <li><a href="#scene-11"><span>11</span>The sticky bit</a></li>
+        <li><a href="#scene-12"><span>12</span>ACL: an extra guest pass</a></li>
+        <li><a href="#scene-13"><span>13</span>How Linux decides</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section class="intro" aria-labelledby="intro-title">
+        <div class="layer-bg" aria-hidden="true"></div>
+        <span class="cap">LX Cheatsheet · explainer</span>
+        <h1 id="intro-title">Who is allowed to do what on a Linux machine?</h1>
+        <p>
+          A small team sets up a shared folder. Every problem they hit introduces the next idea: users, groups, sudo,
+          permission strings, umask, special bits and ACLs. Every scene ends with the real command, ready to try on Kali.
+        </p>
+        <div class="legend" aria-label="How the three classes are drawn">
+          <span class="cls cls-owner">owner</span>
+          <span class="cls cls-group">group</span>
+          <span class="cls cls-others">others</span>
+        </div>
+        <p class="scroll-hint">Scroll to start ↓</p>
+      </section>
+
+      <!-- 1 ------------------------------------------------------------- -->
+      <section class="scene" id="scene-1" data-steps="2" style="--steps: 2" aria-labelledby="t1">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 1 / 13</span>
+              <h2 id="t1">Root: the master key</h2>
+              <ol class="beats">
+                <li>The root account opens every door on the machine: files, folders, settings.</li>
+                <li>Anyone holding root holds everything, including an attacker.</li>
+              </ol>
+              <p class="caption">Root can do anything. That’s exactly why attackers want it, and why we never log in as root for everyday work.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>id root</pre></div>
+                <p class="out"><span class="k">Output</span>uid=0(root) gid=0(root) groups=0(root)</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="panel">
+                <span class="cap panel-title">The machine</span>
+                <div class="doors">
+                  <div class="door"><svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>/etc/shadow</div>
+                  <div class="door"><svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>/root</div>
+                  <div class="door"><svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>/home/elroy</div>
+                  <div class="door"><svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>/var/log</div>
+                  <div class="door"><svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>sshd_config</div>
+                  <div class="door"><svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>/curriculum</div>
+                </div>
+                <div class="master-key">
+                  <svg viewBox="0 0 64 32" aria-hidden="true"><circle cx="14" cy="16" r="10" fill="none" stroke="#c9ddcc" stroke-width="4"/><path d="M24 16h36M50 16v9M58 16v7" stroke="#c9ddcc" stroke-width="4" fill="none"/></svg>
+                  <span class="key-chip">root · uid 0</span>
+                </div>
+                <div class="attacker rev at-2">
+                  <span class="token bad"><span class="face" aria-hidden="true">?</span>attacker</span>
+                  <span class="badge no">wants the key</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 ------------------------------------------------------------- -->
+      <section class="scene" id="scene-2" data-steps="3" style="--steps: 3" aria-labelledby="t2">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 2 / 13</span>
+              <h2 id="t2">sudo: borrowing the key</h2>
+              <ol class="beats">
+                <li><code>kali</code> types <code>sudo adduser elroy</code> and enters <em>their own</em> password.</li>
+                <li>sudo checks the sudoers file, lends root’s power for that one command, and the door opens.</li>
+                <li>The key goes back. <code>james</code> isn’t in the sudoers file, so sudo turns him away.</li>
+              </ol>
+              <p class="caption">sudo lends root’s power for one command at a time. Only users allowed by the sudoers file can borrow it.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>sudo usermod -aG sudo &lt;username&gt;</pre></div>
+                <div class="cmd"><pre>sudo -l</pre></div>
+                <p class="cmd-note"><code>sudo -l</code> lists what you’re allowed to run. A new group membership applies from the next login.</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="panel">
+                <div class="sudo-row">
+                  <span class="token"><span class="face" aria-hidden="true">K</span>kali</span>
+                  <div class="counter">sudo<br />checks /etc/sudoers</div>
+                  <span class="key-chip lend" style="--lend: 230px">root key</span>
+                </div>
+                <p class="typed rev at-1">kali@kali:~$ sudo adduser elroy<br />[sudo] password for kali:</p>
+                <div class="events">
+                  <span class="badge ok rev at-2">✓ kali is in group sudo: adduser runs as root</span>
+                  <span class="badge ok rev at-3">key returned after one command</span>
+                  <span class="badge no rev at-3">james is not in the sudoers file. This incident will be reported.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 ------------------------------------------------------------- -->
+      <section class="scene" id="scene-3" data-steps="6" style="--steps: 6" aria-labelledby="t3">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 3 / 13</span>
+              <h2 id="t3">Anatomy of a sudoers rule</h2>
+              <ol class="beats">
+                <li><b>Who:</b> a user, or a group written with <code>%</code>.</li>
+                <li><b>Where:</b> which host the rule applies on. <code>ALL</code> means any.</li>
+                <li><b>As whom:</b> <code>(user:group)</code> the command may run as.</li>
+                <li><b>What:</b> the commands, with absolute paths.</li>
+                <li>Kali’s default rule: everyone in <code>sudo</code> may run everything.</li>
+                <li>A group rule that allows one command only.</li>
+              </ol>
+              <p class="caption">Least privilege: grant exactly the commands someone needs, not the whole key.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>sudo visudo</pre></div>
+                <p class="cmd-note">visudo checks the syntax before saving, so a typo can’t lock everyone out of sudo.</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="panel">
+                <span class="cap panel-title">/etc/sudoers</span>
+                <div class="rule" aria-label="newuser ALL=(ALL:ALL) /usr/sbin/adduser">
+                  <span class="part p1">newuser<small>who</small></span>
+                  <span class="part p2">ALL=<small>on which host</small></span>
+                  <span class="part p3">(ALL:ALL)<small>as user:group</small></span>
+                  <span class="part p4">/usr/sbin/adduser<small>which commands</small></span>
+                </div>
+                <div class="rule-alt">
+                  <div class="rev at-5">%sudo ALL=(ALL:ALL) ALL <span class="muted">← full power</span></div>
+                  <div class="rev at-6">%kali ALL=(ALL:ALL) /usr/sbin/deluser <span class="muted">← one command</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 ------------------------------------------------------------- -->
+      <section class="scene" id="scene-4" data-steps="4" style="--steps: 4" aria-labelledby="t4">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 4 / 13</span>
+              <h2 id="t4">What adduser actually creates</h2>
+              <ol class="beats">
+                <li><code>sudo adduser elroy</code> writes to three files.</li>
+                <li><code>/etc/passwd</code>: the account, with uid 1001 and gid 1001.</li>
+                <li><code>/etc/shadow</code>: the password hash, readable only by root and the shadow group.</li>
+                <li><code>/etc/group</code>: a private group, also called elroy.</li>
+              </ol>
+              <p class="caption">One command, three records: a user with a uid, a private group with a gid, and a password hash kept where normal users can’t read it.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>cat /etc/passwd | tail -n 4</pre></div>
+                <div class="cmd"><pre>getent group elroy</pre></div>
+                <div class="cmd"><pre>id elroy</pre></div>
+                <p class="out"><span class="k">Output of id (example)</span>uid=1001(elroy) gid=1001(elroy) groups=1001(elroy)</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="drawers">
+                <div class="drawer"><span>/etc/passwd</span><div class="card rev at-2">elroy:x:1001:1001:...</div></div>
+                <div class="drawer"><span>/etc/shadow</span><div class="card rev at-3">elroy:<span class="blur" aria-label="password hash, hidden">$y$j9T$Hd83kLq0aZ1pW$Xq9</span>:…</div></div>
+                <div class="drawer"><span>/etc/group</span><div class="card rev at-4">elroy:x:1001:</div></div>
+              </div>
+              <p class="pointer rev at-3">The <code>x</code> in passwd means: the real hash is in /etc/shadow.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 ------------------------------------------------------------- -->
+      <section class="scene" id="scene-5" data-steps="3" style="--steps: 3" aria-labelledby="t5">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 5 / 13</span>
+              <h2 id="t5">Groups: a shared key ring</h2>
+              <ol class="beats">
+                <li>kali creates the group <code>training</code>.</li>
+                <li>elroy joins: <code>usermod -aG training elroy</code>.</li>
+                <li>samson joins too. james stays outside the circle.</li>
+              </ol>
+              <p class="caption">A group is a shared key ring. Everyone in <code>training</code> gets whatever <code>training</code> is allowed.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>sudo addgroup training</pre></div>
+                <div class="cmd"><pre>sudo usermod -aG training elroy</pre></div>
+                <div class="cmd"><pre>sudo usermod -aG training samson</pre></div>
+                <div class="cmd"><pre>getent group training</pre></div>
+                <p class="out"><span class="k">Output (example)</span>training:x:1004:elroy,samson</p>
+                <p class="cmd-note">Always use <code>-a</code>: <code>usermod -G</code> on its own replaces all of a user’s extra groups.</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="panel circles" aria-label="elroy and samson are inside the training group; james is outside">
+                <div class="ring rev at-1">training</div>
+                <span class="token t-elroy"><span class="face" aria-hidden="true">E</span>elroy</span>
+                <span class="token t-samson"><span class="face" aria-hidden="true">S</span>samson</span>
+                <span class="token outsider t-james"><span class="face" aria-hidden="true">J</span>james</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 ------------------------------------------------------------- -->
+      <section class="scene" id="scene-6" data-steps="4" style="--steps: 4" aria-labelledby="t6">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 6 / 13</span>
+              <h2 id="t6">Reading a permission string</h2>
+              <ol class="beats">
+                <li>Character 1 is the type: <code>d</code> folder, <code>-</code> file, <code>l</code> link.</li>
+                <li>Characters 2–4: the <span class="cls cls-owner">owner</span>, here <code>root</code>.</li>
+                <li>Characters 5–7: the <span class="cls cls-group">group</span>, here <code>training</code>.</li>
+                <li>Characters 8–10: <span class="cls cls-others">others</span>, everyone else.</li>
+              </ol>
+              <p class="caption">Ten characters: what it is, then what the owner, the group, and everyone else may do.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>ls -l</pre></div>
+                <div class="cmd"><pre>ls -ld /curriculum/project</pre></div>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="panel">
+                <div class="perm-line" aria-label="drwxrwx--- 2 root training 4096 Dec 18 09:00 project">
+                  <span class="seg seg-type"><b>d</b><small>type</small></span>
+                  <span class="seg seg-owner"><b>rwx</b><small>owner</small></span>
+                  <span class="seg seg-group"><b>rwx</b><small>group</small></span>
+                  <span class="seg seg-others"><b>---</b><small>others</small></span>
+                  <span class="rest">2 <b class="name-owner">root</b> <b class="name-group">training</b> 4096 Dec 18 09:00 project</span>
+                </div>
+                <div class="readout">
+                  <span class="rev at-2"><span class="cls cls-owner">owner root</span> read, write, enter</span>
+                  <span class="rev at-3"><span class="cls cls-group">group training</span> read, write, enter</span>
+                  <span class="rev at-4"><span class="cls cls-others">others</span> nothing at all</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 ------------------------------------------------------------- -->
+      <section class="scene" id="scene-7" data-steps="4" style="--steps: 4" aria-labelledby="t7">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 7 / 13</span>
+              <h2 id="t7">Octal: 4, 2, 1</h2>
+              <ol class="beats">
+                <li>Each letter has a weight: r = 4, w = 2, x = 1. The owner’s <code>rwx</code> = 7.</li>
+                <li>The group’s <code>rw-</code> = 4 + 2 + 0 = 6.</li>
+                <li>Others’ <code>r--</code> = 4, and <code>---</code> = 0.</li>
+                <li>The project folder is <code>770</code>. A new file in it is usually <code>664</code>.</li>
+              </ol>
+              <p class="caption">One digit per class. Your turn: flip the switches and watch the number change.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>sudo chmod 770 /curriculum/project</pre></div>
+                <p class="cmd-note">More practice: the <a href="../#/permissions">permission calculator</a> on the cheatsheet also does special bits.</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="panel">
+                <div class="switches" role="group" aria-label="Permission switches">
+                  <span></span><span class="h">r 4</span><span class="h">w 2</span><span class="h">x 1</span><span class="h">digit</span>
+                  <span class="cls cls-owner row-label">owner</span>
+                  <button class="sw" type="button" data-c="owner" data-l="r" aria-label="owner read">-</button>
+                  <button class="sw" type="button" data-c="owner" data-l="w" aria-label="owner write">-</button>
+                  <button class="sw" type="button" data-c="owner" data-l="x" aria-label="owner execute">-</button>
+                  <span class="digit">0</span>
+                  <span class="cls cls-group row-label">group</span>
+                  <button class="sw" type="button" data-c="group" data-l="r" aria-label="group read">-</button>
+                  <button class="sw" type="button" data-c="group" data-l="w" aria-label="group write">-</button>
+                  <button class="sw" type="button" data-c="group" data-l="x" aria-label="group execute">-</button>
+                  <span class="digit">0</span>
+                  <span class="cls cls-others row-label">others</span>
+                  <button class="sw" type="button" data-c="others" data-l="r" aria-label="others read">-</button>
+                  <button class="sw" type="button" data-c="others" data-l="w" aria-label="others write">-</button>
+                  <button class="sw" type="button" data-c="others" data-l="x" aria-label="others execute">-</button>
+                  <span class="digit">0</span>
+                </div>
+                <p class="out switch-out" aria-live="polite"><span class="k">Result</span><span class="big" data-out="octal">000</span>  <span data-out="letters">----------</span><br /><span data-out="cmd">chmod 000 file</span></p>
+                <p class="cmd-note rev at-4">Side by side: folder <code>770</code> = <code>rwxrwx---</code>, file <code>664</code> = <code>rw-rw-r--</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8 ------------------------------------------------------------- -->
+      <section class="scene" id="scene-8" data-steps="4" style="--steps: 4" aria-labelledby="t8">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 8 / 13</span>
+              <h2 id="t8">Same letters, different meaning</h2>
+              <ol class="beats">
+                <li><b>r</b>: read the document, or list the names in the folder.</li>
+                <li><b>w</b>: edit the document, or add, rename and delete items in the folder.</li>
+                <li><b>x</b>: run the document as a program, or walk into the folder (<code>cd</code>).</li>
+                <li><code>python3 printme.py</code> only needs <b>r</b>. <code>./printme.py</code> needs <b>x</b> and a <code>#!</code> line.</li>
+              </ol>
+              <p class="caption">On a folder, w means you can delete anything inside it, even files you don’t own. Remember that for scene 11.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>python3 printme.py</pre></div>
+                <div class="cmd"><pre>chmod +x printme.py</pre></div>
+                <div class="cmd"><pre>./printme.py</pre></div>
+                <p class="cmd-note">The first line of printme.py must be <code>#!/usr/bin/env python3</code> for <code>./printme.py</code> to work.</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="split">
+                <div class="panel">
+                  <h3>plan.txt (a file)</h3>
+                  <ul class="letter-rows">
+                    <li class="l-r"><b>r</b>read its contents</li>
+                    <li class="l-w"><b>w</b>change its contents</li>
+                    <li class="l-x"><b>x</b>run it as a program</li>
+                  </ul>
+                </div>
+                <div class="panel">
+                  <h3>project/ (a folder)</h3>
+                  <ul class="letter-rows">
+                    <li class="l-r"><b>r</b>list the names inside</li>
+                    <li class="l-w"><b>w</b>create, rename, delete inside</li>
+                    <li class="l-x"><b>x</b>enter it (cd)</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9 ------------------------------------------------------------- -->
+      <section class="scene" id="scene-9" data-steps="5" style="--steps: 5" aria-labelledby="t9">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 9 / 13</span>
+              <h2 id="t9">umask: masking tape</h2>
+              <ol class="beats">
+                <li>A program asks for <code>666</code> for a new file, <code>777</code> for a new folder.</li>
+                <li>Kali’s umask <code>002</code> tapes over others’ <b>w</b>: files 664, folders 775.</li>
+                <li><code>022</code> also tapes the group’s <b>w</b>: files 644, folders 755.</li>
+                <li><code>077</code> tapes everything but the owner: files 600, folders 700.</li>
+                <li>Try other values: <code>000</code>, <code>027</code>, <code>444</code>.</li>
+              </ol>
+              <p class="caption">umask never adds permissions. It only tapes over bits before a new file is born.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>umask</pre></div>
+                <div class="cmd"><pre>umask -S</pre></div>
+                <p class="out"><span class="k">Output with umask 002</span>u=rwx,g=rwx,o=rx</p>
+                <div class="cmd"><pre>umask 077</pre></div>
+                <p class="cmd-note">zsh (Kali’s default) prints <code>002</code>; bash prints <code>0002</code>. Same value.</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="panel stencil">
+                <div class="bits" data-row="file-req"><span>file asks</span><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i></div>
+                <div class="bits" data-row="file-out"><span>file gets</span><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i></div>
+                <div class="bits" data-row="dir-req"><span>folder asks</span><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i></div>
+                <div class="bits" data-row="dir-out"><span>folder gets</span><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i><i class="bit"></i></div>
+                <p class="badge ans" aria-live="polite" data-out="umask">umask 002</p>
+                <div class="mask-picker" role="group" aria-label="Pick a umask">
+                  <button type="button" data-mask="000">000</button>
+                  <button type="button" data-mask="002">002</button>
+                  <button type="button" data-mask="022">022</button>
+                  <button type="button" data-mask="027">027</button>
+                  <button type="button" data-mask="077">077</button>
+                  <button type="button" data-mask="444">444</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10 ------------------------------------------------------------ -->
+      <section class="scene" id="scene-10" data-steps="5" style="--steps: 5" aria-labelledby="t10">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 10 / 13</span>
+              <h2 id="t10">The shared folder, and setgid</h2>
+              <ol class="beats">
+                <li>elroy saves <code>plan.txt</code>. It gets <em>his</em> group, <code>elroy</code>.</li>
+                <li>samson tries to edit it. For this file he’s “others”: <code>r--</code>. Denied.</li>
+                <li>elroy runs <code>chgrp training plan.txt</code>. Now samson can edit.</li>
+                <li>kali sets setgid on the folder: an <code>s</code> appears in the group slot.</li>
+                <li>elroy’s next file, <code>another_plan.txt</code>, gets group <code>training</code> by itself.</li>
+              </ol>
+              <p class="caption">setgid makes every new file inherit the folder’s group, so the team never has to chgrp by hand.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>chgrp training plan.txt</pre></div>
+                <div class="cmd"><pre>sudo chmod g+s /curriculum/project</pre></div>
+                <div class="cmd"><pre>ls -ld /curriculum/project</pre></div>
+                <p class="out"><span class="k">Output</span>drwxrws--- 2 root training 4096 Dec 18 09:20 /curriculum/project</p>
+                <p class="cmd-note"><code>chmod 2770</code> does the same in one number. Files that already exist keep their group.</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="room">
+                <div class="room-head"><span>/curriculum/project</span><span class="room-mode">drwxrw<span class="hide-4">x</span><b class="show-4">s</b>--- root training</span></div>
+                <div class="files">
+                  <div class="file rev at-1"><span>plan.txt</span><span class="meta"><span class="hide-3">-rw-rw-r-- elroy elroy</span><span class="show-3">-rw-rw-r-- elroy training</span></span></div>
+                  <div class="file rev at-5"><span>another_plan.txt</span><span class="meta">-rw-rw-r-- elroy training</span></div>
+                </div>
+                <div class="events">
+                  <span class="badge no rev at-2 hide-3">samson: plan.txt: Permission denied</span>
+                  <span class="badge ok rev at-3">samson can edit plan.txt</span>
+                  <span class="badge ok rev at-5">group inherited from the folder</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11 ------------------------------------------------------------ -->
+      <section class="scene" id="scene-11" data-steps="4" style="--steps: 4" aria-labelledby="t11">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 11 / 13</span>
+              <h2 id="t11">Sticky bit: no deleting other people’s work</h2>
+              <ol class="beats">
+                <li>elroy saves <code>donotdelete.txt</code>. samson deletes it. The folder’s <b>w</b> allowed that.</li>
+                <li>Rewind. kali adds the sticky bit: a <code>T</code> in the others slot.</li>
+                <li>samson tries again: <code>Operation not permitted</code>.</li>
+                <li>samson can still <em>edit</em> it. The sticky bit only guards delete and rename.</li>
+              </ol>
+              <p class="caption">With the sticky bit, only a file’s owner (or the folder’s owner, or root) can delete or rename it.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>sudo chmod +t /curriculum/project</pre></div>
+                <div class="cmd"><pre>ls -ld /curriculum/project</pre></div>
+                <p class="out"><span class="k">Output</span>drwxrws--T 2 root training 4096 Dec 18 09:30 /curriculum/project</p>
+                <p class="cmd-note"><code>chmod 3770</code> = setgid (2) + sticky (1) + 770. Capital <code>T</code>: sticky, but others have no x.</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="room">
+                <div class="room-head"><span>/curriculum/project</span><span class="room-mode">drwxrws--<span class="hide-2">-</span><b class="show-2">T</b> root training</span></div>
+                <div class="files">
+                  <div class="file hide-1"><span>donotdelete.txt</span><span class="meta">-rw-rw-r-- elroy training</span></div>
+                  <div class="file show-2"><span>donotdelete.txt</span><span class="meta">-rw-rw-r-- elroy training</span></div>
+                </div>
+                <div class="events">
+                  <span class="badge no rev at-1 hide-2">samson: rm donotdelete.txt → gone</span>
+                  <span class="badge no rev at-3">rm: cannot remove 'donotdelete.txt': Operation not permitted</span>
+                  <span class="badge ok rev at-4">samson can still edit it</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12 ------------------------------------------------------------ -->
+      <section class="scene" id="scene-12" data-steps="4" style="--steps: 4" aria-labelledby="t12">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 12 / 13</span>
+              <h2 id="t12">ACL: one extra guest pass</h2>
+              <ol class="beats">
+                <li>james isn’t the owner and isn’t in <code>training</code>, so he gets others: <code>---</code>.</li>
+                <li>kali adds a fourth name plate just for him: <code>user:james:r-x</code>.</li>
+                <li>james can enter and read. Editing and deleting stay closed.</li>
+                <li>A <code>+</code> at the end of the <code>ls -l</code> string says “this has an ACL”.</li>
+              </ol>
+              <p class="caption">ACLs add named exceptions without opening the door to everyone. Watch for the + sign when auditing.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>sudo setfacl -m u:james:rx /curriculum/project</pre></div>
+                <div class="cmd"><pre>getfacl /curriculum/project</pre></div>
+                <p class="out"><span class="k">Output</span>getfacl: Removing leading '/' from absolute path names
+# file: curriculum/project
+# owner: root
+# group: training
+# flags: -st
+user::rwx
+user:james:r-x
+group::rwx
+mask::rwx
+other::---</p>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="room">
+                <div class="room-head"><span>/curriculum/project</span><span class="room-mode">drwxrws--T<b class="show-4">+</b></span></div>
+                <div class="plates">
+                  <div class="plate owner"><span>owner root</span><span>rwx</span></div>
+                  <div class="plate group"><span>group training</span><span>rwx</span></div>
+                  <div class="plate others"><span>others</span><span>---</span></div>
+                  <div class="plate acl rev at-2"><span>user:james</span><span>r-x</span></div>
+                </div>
+                <div class="actions">
+                  <span class="token outsider"><span class="face" aria-hidden="true">J</span>james</span>
+                  <span class="badge no hide-2">Permission denied</span>
+                  <span class="badge ok rev at-3">enter ✓</span>
+                  <span class="badge ok rev at-3">read ✓</span>
+                  <span class="badge no rev at-3">edit ✗</span>
+                  <span class="badge no rev at-3">delete ✗</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 13 ------------------------------------------------------------ -->
+      <section class="scene" id="scene-13" data-steps="6" style="--steps: 6" aria-labelledby="t13">
+        <div class="stage">
+          <div class="layer-bg" aria-hidden="true"></div>
+          <div class="scene-grid">
+            <div class="copy">
+              <span class="cap">Scene 13 / 13</span>
+              <h2 id="t13">How Linux decides</h2>
+              <ol class="beats">
+                <li>root goes straight through. (To <em>run</em> a file, even root needs an x somewhere.)</li>
+                <li>elroy owns the file: the owner bits apply, and checking stops.</li>
+                <li>james has his own ACL entry, so that line applies.</li>
+                <li>samson is in the file’s group, so the group bits apply.</li>
+                <li>A stranger matches nothing above, so others apply.</li>
+                <li>Twist: after <code>chmod 070</code>, elroy matches “owner” first and is denied, even though his group could.</li>
+              </ol>
+              <p class="caption">First match wins. Give the least access that does the job: that’s most of cybersecurity.</p>
+              <div class="cmds">
+                <div class="cmd"><pre>chmod 070 plan.txt</pre></div>
+              </div>
+            </div>
+            <div class="visual">
+              <div class="panel">
+                <p class="flow-file">plan.txt · <span class="hide-6">-rw-rw-r--+</span><b class="show-6">----rwx---+</b> elroy training · ACL user:james:r--</p>
+                <div class="flow">
+                  <div class="q"><div class="ask">Is it root?<small>uid 0</small></div><div class="lands"><span class="badge ok rev at-1">root: allowed</span></div></div>
+                  <div class="q"><div class="ask">Is it the owner?<small>owner bits</small></div><div class="lands"><span class="badge ok rev at-2 hide-6">elroy: rw-</span><span class="badge no show-6">elroy: ---</span></div></div>
+                  <div class="q"><div class="ask">Named in an ACL?<small>user:name entries, capped by the mask</small></div><div class="lands"><span class="badge ok rev at-3">james: r--</span></div></div>
+                  <div class="q"><div class="ask">In the file’s group?<small>group bits, or a group:name entry</small></div><div class="lands"><span class="badge ok rev at-4">samson: rw-</span></div></div>
+                  <div class="q"><div class="ask">Otherwise: others<small>others bits</small></div><div class="lands"><span class="badge ok rev at-5">stranger: r--</span></div></div>
+                </div>
+                <div class="attack">
+                  <span class="cap">Attacker’s view</span>
+                  <p class="cmd-note">Two checks every pentester runs: programs that run as their owner (setuid), and files anyone can write to.</p>
+                  <div class="cmds">
+                    <div class="cmd"><pre>find / -perm -4000 2&gt;/dev/null</pre></div>
+                    <div class="cmd"><pre>find / -perm -o+w -type f 2&gt;/dev/null</pre></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>Built by <a href="https://www.linkedin.com/in/alexpanmk/" target="_blank" rel="noopener noreferrer"><strong>Alex Pan</strong></a> · GitHub: alexpanmk</span>
+      <span class="links">
+        <a href="../#/permissions">Permissions and chmod</a>
+        <a href="../#/special">Special bits and ACLs</a>
+        <a href="../#/sudo">sudo and su</a>
+      </span>
+    </footer>
+
+    <script src="main.js" defer></script>
+  </body>
+</html>

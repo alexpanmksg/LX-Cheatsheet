@@ -9,6 +9,13 @@ const PLAY = 'M6 4l14 8-14 8V4Z';
 export default function SectionView({ section, onTry }) {
   return (
     <div className="sheet">
+      {section.explainer && (
+        <a className="explainer-link" href={`${import.meta.env.BASE_URL}explainer/index.html#${section.explainer}`}>
+          <Icon path={PLAY} size={12} />
+          See it animated: the permissions explainer
+        </a>
+      )}
+
       <section className="sheet-block" aria-labelledby={`${section.id}-ref`}>
         <span className="cap" id={`${section.id}-ref`}>
           Quick reference

@@ -14,6 +14,7 @@
 //   traps                         common mistakes, one sentence each (`code` in backticks)
 //   widget                        optional interactive tool under the quick reference
 //                                   ('permcalc' = the permission calculator)
+//   explainer                     optional scene id in public/explainer/ ('See it animated' link)
 //
 // Content follows the NX201 Linux Fundamentals module books (Intro to Linux,
 // Linux Commands, Text Manipulation) and the Permissions module book (sections
@@ -670,6 +671,7 @@ ls -l report.txt`,
   // ---------------------------------------------------------------- 09
   {
     id: 'accounts',
+    explainer: 'scene-4',
     num: '09',
     label: 'Users and accounts',
     group: 'system',
@@ -784,6 +786,7 @@ eve:$1$Lx7eve07$6Yn0TblnGDOh121ioJmtU/:20423::::::`,
   // ---------------------------------------------------------------- 10
   {
     id: 'permissions',
+    explainer: 'scene-6',
     num: '10',
     label: 'Permissions and chmod',
     group: 'system',
@@ -971,6 +974,7 @@ Tip: some programs need root. Try: sudo ./RunMe`,
   // ---------------------------------------------------------------- 11
   {
     id: 'special',
+    explainer: 'scene-10',
     num: '11',
     label: 'Special bits and ACLs',
     group: 'system',
@@ -1147,6 +1151,7 @@ other::r--`,
   // ---------------------------------------------------------------- 12
   {
     id: 'sudo',
+    explainer: 'scene-2',
     num: '12',
     label: 'sudo and su',
     group: 'system',

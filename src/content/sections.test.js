@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SECTIONS, SECTION_GROUPS, SANDBOX } from './sections.js';
 import { tokenizeShell } from '../components/shellTokens.js';
@@ -39,6 +40,11 @@ describe('cheatsheet content', () => {
   it('puts every section in a known group', () => {
     const groups = SECTION_GROUPS.map((g) => g.id);
     for (const s of [...SECTIONS, SANDBOX]) expect(groups).toContain(s.group);
+  });
+
+  it('links only to explainer scenes that exist', () => {
+    const html = readFileSync(new URL('../../public/explainer/index.html', import.meta.url), 'utf8');
+    for (const s of SECTIONS) if (s.explainer) expect(html).toContain(`id="${s.explainer}"`);
   });
 
   it('only uses widgets SectionView knows', () => {
