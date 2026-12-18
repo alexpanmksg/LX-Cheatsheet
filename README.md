@@ -20,7 +20,7 @@ A Linux cheatsheet for beginners, one page per topic, with a **real Alpine Linux
 | 10 | Permissions and chmod | 20 | awk, sort, uniq |
 | ▶ | **Sandbox** | | |
 
-Each section has a quick-reference table, worked examples with their output (in orange), and a "Watch out" list of common mistakes. The content follows the NX201 Linux Fundamentals module books (Intro to Linux, Linux Commands, Text Manipulation, Permissions). Section 10 also has a **permission calculator**: flip the r/w/x switches or type a number and see the `ls -l` string and the `chmod` command.
+Each section has a quick-reference table, worked examples with their output (in orange), and a "Watch out" list of common mistakes.  Section 10 also has a **permission calculator**: flip the r/w/x switches or type a number and see the `ls -l` string and the `chmod` command.
 
 **Sandbox:** Alpine Linux 3.19 (32-bit x86) running in [v86](https://github.com/copy/v86), an x86 emulator compiled to WebAssembly, with an [xterm.js](https://xtermjs.org/) terminal.
 
