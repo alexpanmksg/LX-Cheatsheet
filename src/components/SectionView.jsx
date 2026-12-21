@@ -24,7 +24,9 @@ export default function SectionView({ section, onTry }) {
           {section.ref.map(([code, text]) => (
             <div className="ref-row" key={code}>
               <code className="ref-code">{code}</code>
-              <span className="ref-text">{text}</span>
+              <span className="ref-text">
+                <RichText text={text} />
+              </span>
             </div>
           ))}
         </div>

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Samba's "dfree command": total and free space in 1K blocks. Fixed numbers,
+# so smbclient's "blocks available" line is the same on every build.
+echo "1048576 524288"
