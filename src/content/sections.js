@@ -1943,19 +1943,20 @@ microsoft-ds	445/tcp				# Microsoft Naked CIFS`,
       },
       {
         title: 'Which ports are listening?',
-        code: `netstat -tln`,
+        code: `netstat -tln | head -n 2
+netstat -tln | tail -n +3 | sort -k4`,
         out: `Active Internet connections (only servers)
 Proto Recv-Q Send-Q Local Address           Foreign Address         State      
-tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN     
-tcp        0      0 0.0.0.0:21              0.0.0.0:*               LISTEN     
 tcp        0      0 0.0.0.0:139             0.0.0.0:*               LISTEN     
+tcp        0      0 0.0.0.0:21              0.0.0.0:*               LISTEN     
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN     
 tcp        0      0 0.0.0.0:445             0.0.0.0:*               LISTEN     
-tcp6       0      0 :::80                   :::*                    LISTEN     
-tcp6       0      0 :::22                   :::*                    LISTEN     
 tcp6       0      0 :::139                  :::*                    LISTEN     
+tcp6       0      0 :::22                   :::*                    LISTEN     
 tcp6       0      0 :::4444                 :::*                    LISTEN     
-tcp6       0      0 :::445                  :::*                    LISTEN     `,
-        note: '`0.0.0.0` means every address on this machine. `:::` is the same for IPv6. 4444 is the lab’s netwatch listener.',
+tcp6       0      0 :::445                  :::*                    LISTEN     
+tcp6       0      0 :::80                   :::*                    LISTEN     `,
+        note: 'The services start in parallel, so netstat’s order changes from boot to boot: `sort -k4` orders the rows by local address. `0.0.0.0` means every address on this machine; `:::` is the same for IPv6. 4444 is the lab’s netwatch listener.',
       },
       {
         title: 'Which program owns each port?',
