@@ -18,6 +18,12 @@ A Linux cheatsheet for beginners, one page per topic, with a **real Alpine Linux
 | 08 | Reading a session | 18 | Counting with wc |
 | 09 | Users and accounts | 19 | head and tail |
 | 10 | Permissions and chmod | 20 | awk, sort, uniq |
+| | | | **Network services** |
+| | | 21 | Ports and services |
+| | | 22 | SSH |
+| | | 23 | FTP |
+| | | 24 | Web servers |
+| | | 25 | SMB shares |
 | ▶ | **Sandbox** | | |
 
 Each section has a quick-reference table, worked examples with their output (in orange), and a "Watch out" list of common mistakes.  Section 10 also has a **permission calculator**: flip the r/w/x switches or type a number and see the `ls -l` string and the `chmod` command.
@@ -27,7 +33,8 @@ Each section has a quick-reference table, worked examples with their output (in 
 - Everything runs in your browser tab. GitHub Pages only serves the files.
 - The site restores a snapshot of an already-booted machine, so it's ready in seconds. The first visit downloads the snapshot; after that it's cached.
 - You're logged in as `student`. Every lab user's password is their own name (`student`, `tc`, `diana`, `bob`, `grace`, `eve`, `linuxsec`); root's is `toor`.
-- Practice files: `~` (field notes, forensics cases, the maze, `RunMe.zip`, files named `-` and `my notes.txt`), `/home/tc/3/f1…f29`, the logs in `~/logs` (`auth.log`, `auth2.log`), chmod practice files in `~/perms`, and the ACL practice folder `~/shared`. All made-up data.
+- Practice files: `~` (field notes, forensics cases, the maze, `RunMe.zip`, files named `-` and `my notes.txt`), `/home/tc/3/f1…f29`, the logs in `~/logs` (`auth.log`, `auth2.log`), chmod practice files in `~/perms`, and the ACL practice folder `~/shared`, and folders to serve with Python in `~/webfiles`. All made-up data.
+- Network services on `localhost`, so the SSH, FTP, web and SMB sections connect to real servers: OpenSSH on 22, vsftpd on 21, Apache on 80 (document root `/var/www/html`), Samba on 445 with four shares (Public, HR, USB, Finance). rsyslog writes logins to `/var/log/auth.log`; vsftpd logs to `/var/log/vsftpd.log`.
 - GNU tools (coreutils, grep, gawk, procps, util-linux, net-tools, iproute2), `getfacl`/`setfacl`, `sudo`, `man` pages, `nano`, `less`, `cmatrix`.
 - Every example has a **Try it** button that types the command into the sandbox and runs it.
 - **Reset** gives you a fresh machine. Nothing is saved between visits.
@@ -39,6 +46,7 @@ Differences from the course's Kali machine:
 - **Internet:** limited. The browser lets the machine download only files from this site (for example `wget http://alexpanmksg.github.io/LX-Cheatsheet/lab/auth.log`); `ping` and other sites won't work.
 - **ACLs:** only work inside `~/shared`. The emulator's disk can't store them, so that folder is an in-memory filesystem (tmpfs) set up at boot.
 - **Default permissions:** Alpine's umask is `0022`, so new files get 644. The course book says 664 (a umask of `0002`).
+- **Services:** OpenRC instead of systemd. `sudo systemctl start ssh` on Kali is `sudo rc-service sshd start` here; `rc-status` lists the services. The sandbox can't reach other machines, so every service example connects to `localhost`.
 - **`hostname -I`:** Alpine's `hostname` lacks `-I`, so the sandbox adds a small wrapper (`/bin/hostname`) that prints every non-loopback address, like Kali.
 
 ## Quick start
@@ -82,6 +90,7 @@ sandbox/
   Dockerfile                Alpine 3.19 i386 + packages + lab seed
   files/seed.sh             Lab users, files, logs and services
   files/acllab              Mounts ~/shared (tmpfs) at boot: the only place ACLs work
+  files/services/           SSH keys, vsftpd, Samba and rsyslog configs, web pages for the network services sections
   build.sh                  Docker image → v86 9p filesystem → snapshot
   tools/                    fs2json.py, copy-to-sha256.py from v86 (BSD-2-Clause)
 scripts/

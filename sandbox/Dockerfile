@@ -7,7 +7,8 @@ FROM docker.io/i386/alpine:3.19.9
 
 ENV KERNEL=virt
 
-# Boot pieces for v86 (from v86's tools/docker/alpine), then the course tools.
+# Boot pieces for v86 (from v86's tools/docker/alpine), then the course tools,
+# then the network services (SSH, FTP, Apache, Samba) and rsyslog.
 RUN apk add --no-cache \
       openrc alpine-base agetty alpine-conf linux-$KERNEL linux-firmware-none \
       bash bash-completion coreutils grep gawk sed findutils diffutils procps-ng psmisc \
@@ -16,7 +17,9 @@ RUN apk add --no-cache \
       mandoc mandoc-apropos man-pages less nano cmatrix ncurses-terminfo-base ncurses-terminfo \
       bash-doc coreutils-doc grep-doc gawk-doc sed-doc findutils-doc procps-ng-doc \
       util-linux-doc shadow-doc sudo-doc acl-doc iproute2-doc net-tools-doc wget-doc curl-doc \
-      unzip-doc zip-doc less-doc nano-doc cmatrix-doc tree-doc file-doc
+      unzip-doc zip-doc less-doc nano-doc cmatrix-doc tree-doc file-doc \
+      openssh openssh-doc vsftpd vsftpd-doc apache2 samba-server samba-client samba-common-tools \
+      python3 rsyslog inetutils-ftp
 
 # Lab users, files, logs and services. Everything the cheatsheet examples use.
 COPY files/ /tmp/lab/
@@ -32,8 +35,9 @@ RUN printf 'auto lo\niface lo inet loopback\n\nauto eth0\niface eth0 inet dhcp\n
 
 # https://wiki.alpinelinux.org/wiki/Alpine_Linux_in_a_chroot#Preparing_init_services
 RUN for i in devfs dmesg mdev hwdrivers; do rc-update add $i sysinit; done \
- && for i in hwclock modules sysctl hostname syslog bootmisc networking; do rc-update add $i boot; done \
+ && for i in hwclock modules sysctl hostname rsyslog bootmisc networking; do rc-update add $i boot; done \
  && rc-update add netwatch default && rc-update add labclient default && rc-update add acllab default \
+ && for i in sshd vsftpd apache2 samba; do rc-update add $i default; done \
  && rc-update add killprocs shutdown
 
 # Initramfs with the 9p modules v86 boots from.

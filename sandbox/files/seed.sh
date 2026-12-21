@@ -150,10 +150,11 @@ for u in diana bob grace linuxsec eve; do chmod 755 "/home/$u"; done
 cp "$LAB/root/"* /root/ && chmod 700 /root && chmod 755 /root/*.sh
 
 # ---------------------------------------------------------------- /var/log
-cp "$LAB/auth.log" /var/log/auth.log
+# /var/log/auth.log is the machine's real login log (rsyslog writes it); the
+# practice copies are in ~/logs.
 mkdir -p /var/log/archive
 cp "$LAB/auth2.log" /var/log/archive/auth2.log
-chmod 644 /var/log/auth.log /var/log/archive/auth2.log
+chmod 644 /var/log/archive/auth2.log
 touch /var/log/sudo.log && chmod 600 /var/log/sudo.log
 
 # Login history for `last`, written in the binary format last reads.
@@ -180,8 +181,82 @@ install -m 755 "$LAB/hostname" /bin/hostname
 install -m 755 "$LAB/apt" /usr/local/bin/apt
 ln -s apt /usr/local/bin/apt-get
 
+# ---------------------------------------------------------------- network services
+# SSH, FTP, a web server and SMB shares, all running on this machine, so the
+# network services sections can connect to them on localhost.
+S="$LAB/services"
+
+# rsyslog writes logins to /var/log/auth.log, like Kali (replaces busybox syslogd).
+install -m 644 "$S/rsyslog.conf" /etc/rsyslog.conf
+
+# SSH: a fixed host key, so the fingerprint and known_hosts match every build.
+install -m 600 "$S/ssh/ssh_host_ed25519_key" /etc/ssh/ssh_host_ed25519_key
+install -m 644 "$S/ssh/ssh_host_ed25519_key.pub" /etc/ssh/ssh_host_ed25519_key.pub
+echo 'key_types_to_generate="ed25519"' >> /etc/conf.d/sshd
+sed -i 's|^#HostKey /etc/ssh/ssh_host_ed25519_key|HostKey /etc/ssh/ssh_host_ed25519_key|' /etc/ssh/sshd_config
+cat >> /etc/ssh/sshd_config <<'EOF'
+
+# Lab: quiet logins (the lab motd is for the browser terminal).
+PrintMotd no
+PrintLastLog no
+
+# grace may only log in with her key, never a password.
+Match User grace
+	PasswordAuthentication no
+EOF
+# Trust this machine's host key system-wide, so ssh doesn't ask on first connect.
+HOSTKEY=$(cut -d' ' -f1,2 "$S/ssh/ssh_host_ed25519_key.pub")
+printf 'localhost %s\n127.0.0.1 %s\n192.168.86.100 %s\n' "$HOSTKEY" "$HOSTKEY" "$HOSTKEY" > /etc/ssh/ssh_known_hosts
+# grace's key pair: the public half on the server, the private half "downloaded".
+mkdir -p /home/grace/.ssh
+cp "$S/ssh/id_grace.pub" /home/grace/.ssh/authorized_keys
+chmod 700 /home/grace/.ssh && chmod 600 /home/grace/.ssh/authorized_keys
+chown -R grace:grace /home/grace/.ssh
+install -m 600 -o student -g student "$S/ssh/id_grace" /home/student/Downloads/id_grace
+
+# Files to find over SSH in bob's home.
+mkdir -p /home/bob/DATA
+echo 'SSH note: everything in this session travels encrypted.' > /home/bob/ssh_note.txt
+printf '\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00lab badge\xff\xd9' > /home/bob/DATA/badge.jpg
+chown -R bob:bob /home/bob
+
+# FTP: vsftpd. Kali keeps its config at /etc/vsftpd.conf, Alpine in /etc/vsftpd/.
+install -m 600 "$S/vsftpd.conf" /etc/vsftpd/vsftpd.conf
+ln -s vsftpd/vsftpd.conf /etc/vsftpd.conf
+mkdir -p /home/diana/Pictures
+printf '\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00lab banner\xff\xd9' > /home/diana/Pictures/banner.jpg
+echo 'Q4 report draft: numbers due Friday.' > /home/diana/report.txt
+chown -R diana:diana /home/diana
+
+# Web: Apache with Kali's document root, /var/www/html.
+sed -i 's|/var/www/localhost/htdocs|/var/www/html|g' /etc/apache2/httpd.conf
+sed -i 's|^#ServerName .*|ServerName localhost|' /etc/apache2/httpd.conf
+mkdir -p /var/www/html
+cp -r "$S/web/." /var/www/html/
+chmod -R a+rX /var/www/html
+# Folders to serve with python's http.server: one with index.html, one without.
+mkdir -p /home/student/webfiles
+cp -r "$S/site" "$S/drop" /home/student/webfiles/
+chown -R student:student /home/student/webfiles
+
+# SMB: Samba with four shares (see smb.conf). Only smbd: no NetBIOS name service.
+install -m 644 "$S/smb.conf" /etc/samba/smb.conf
+install -m 755 "$S/lab-dfree" /usr/local/bin/lab-dfree
+echo 'daemon_list="smbd"' >> /etc/conf.d/samba
+mkdir -p /srv/samba/public /srv/samba/hr/Contracts /srv/samba/usb/Personal/2026 /srv/samba/finance
+echo 'Welcome to the lab file server. This share is open to everyone.' > /srv/samba/public/welcome.txt
+echo 'Leave policy: request leave two weeks ahead.' > /srv/samba/hr/policy.txt
+echo 'Contract template v2.' > /srv/samba/hr/Contracts/template.txt
+echo 'Found it: three folders down on the USB share.' > /srv/samba/usb/Personal/2026/backup-notes.txt
+echo 'Budget 2026: approved.' > /srv/samba/finance/budget.txt
+echo 'Payroll export. Hidden is not the same as protected.' > /srv/samba/finance/.payroll.txt
+chown -R diana:diana /srv/samba/hr
+chmod -R a+rX /srv/samba
+printf 'diana\ndiana\n' | smbpasswd -a -s diana >/dev/null
+printf 'grace\ngrace\n' | smbpasswd -a -s grace >/dev/null
+
 # Fixed file dates (1 Dec 2026, 09:00) so ls -l output is the same on every build.
-for d in /home /root /var/log/auth.log /var/log/archive /etc/passwd /etc/shadow /etc/group; do
+for d in /home /root /var/log/archive /etc/passwd /etc/shadow /etc/group /var/www/html /srv/samba; do
   find "$d" -exec touch -h -d '2026-12-01 09:00:00' {} +
 done
 

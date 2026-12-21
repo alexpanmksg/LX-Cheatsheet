@@ -4,7 +4,7 @@ Guidance for Claude Code in this repository. README.md is the human-facing guide
 
 ## What this is
 
-**LX Cheatsheet**: a 20-section Linux fundamentals cheatsheet plus an Alpine Linux 3.19 sandbox that runs in the browser (v86 + xterm.js). React 19 + Vite, plain JSX and CSS, same structure and design system as `alexpanmksg/PY-Cheatsheet` and `alexpanmksg/Bit-Lab`. Deployed to GitHub Pages at https://alexpanmksg.github.io/LX-Cheatsheet/ from `alexpanmksg/LX-Cheatsheet`, branch `main`.
+**LX Cheatsheet**: a 25-section Linux fundamentals and network services cheatsheet plus an Alpine Linux 3.19 sandbox that runs in the browser (v86 + xterm.js). React 19 + Vite, plain JSX and CSS, same structure and design system as `alexpanmksg/PY-Cheatsheet` and `alexpanmksg/Bit-Lab`. Deployed to GitHub Pages at https://alexpanmksg.github.io/LX-Cheatsheet/ from `alexpanmksg/LX-Cheatsheet`, branch `main`.
 
 ## Commands
 
@@ -27,6 +27,7 @@ Docker on the Mac is Colima (`colima start --vm-type vz`), binaries in `~/.local
 - `sandbox/`: Dockerfile + seed. Outputs must stay deterministic (fixed password salts, fixed file dates, seeded log generator), because the cheatsheet shows exact output.
 - ACLs: v86 9p can't store xattrs ("Setxattr not supported"), so `setfacl` only works in `~/shared`, a tmpfs mounted and filled at boot by `sandbox/files/acllab` (OpenRC service `acllab`). The snapshot captures it.
 - `src/components/PermCalc.jsx` + `permMath.js`: the permission calculator, shown on sections with `widget: 'permcalc'`.
+- Network services (sections 21–25): sshd, vsftpd, apache2 and samba (smbd only) run in the VM and are used on `localhost`. Fixed SSH host key and grace's key pair live in `sandbox/files/services/ssh/` so known_hosts and outputs match every build; Samba's `dfree command` reports a fixed disk size. rsyslog (not busybox syslogd) writes `/var/log/auth.log`. Log lines carry times and PIDs, so examples print them through `grep -o` or `cut`.
 - Networking: v86 `fetch` backend. The guest can only reach URLs the browser can fetch (same-origin / CORS).
 
 ## Conventions

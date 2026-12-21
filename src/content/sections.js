@@ -9,7 +9,7 @@
 //                                   out   = exactly what the sandbox prints (checked by
 //                                           `npm run check:snippets`, unless check: false)
 //                                   cwd   = folder the example runs in (Try it does `cd` first)
-//                                   passwords = answers to sudo / su prompts, in order
+//                                   passwords = answers to sudo / su / ssh / ftp prompts, in order
 //                                   note  = one short line under the example
 //   traps                         common mistakes, one sentence each (`code` in backticks)
 //   widget                        optional interactive tool under the quick reference
@@ -18,15 +18,18 @@
 //
 // Content follows the NX201 Linux Fundamentals module books (Intro to Linux,
 // Linux Commands, Text Manipulation) and the Permissions module book (sections
-// 10–11). The sandbox is Alpine Linux 3.19, so where Kali and Alpine differ
-// (apt vs apk, the default umask) the section says so.
+// 10–11). Sections 21–25 cover network services (SSH, FTP, web, SMB), which
+// run inside the sandbox on localhost. The sandbox is Alpine Linux 3.19, so
+// where Kali and Alpine differ (apt vs apk, systemctl vs rc-service, the
+// default umask) the section says so.
 
 export const SECTION_GROUPS = [
   { id: 'shell', title: '1: The shell' },
   { id: 'files', title: '2: Files & folders' },
   { id: 'system', title: '3: Users, software & system' },
   { id: 'text', title: '4: Text manipulation' },
-  { id: 'run', title: '5: Run commands' },
+  { id: 'services', title: '5: Network services' },
+  { id: 'run', title: '6: Run commands' },
 ];
 
 export const SECTIONS = [
@@ -58,12 +61,12 @@ export const SECTIONS = [
         title: 'Command, flag, argument',
         code: `ls -l /home`,
         out: `total 4
-drwxr-xr-x  2 bob      bob      0 Dec  1 09:00 bob
-drwxr-xr-x  2 diana    diana    0 Dec  1 09:00 diana
+drwxr-xr-x  3 bob      bob      0 Dec  1 09:00 bob
+drwxr-xr-x  3 diana    diana    0 Dec  1 09:00 diana
 drwxr-xr-x  2 eve      eve      0 Dec  1 09:00 eve
-drwxr-xr-x  2 grace    grace    0 Dec  1 09:00 grace
+drwxr-xr-x  3 grace    grace    0 Dec  1 09:00 grace
 drwxr-xr-x  2 linuxsec linuxsec 0 Dec  1 09:00 linuxsec
-drwxr-xr-x 16 student  student  0 Dec  1 09:00 student
+drwxr-xr-x 17 student  student  0 Dec  1 09:00 student
 drwxr-xr-x  3 tc       tc       0 Dec  1 09:00 tc`,
         note: '`ls` lists, `-l` asks for the long format, `/home` is the folder to list.',
       },
@@ -397,9 +400,10 @@ pwd`,
         title: 'Names only',
         code: `ls`,
         cwd: '~',
-        out: ` -   Desktop     Extra_Practice   field_notes       maze            perms           screenshot_lab.jpg
- 1   Documents   LinUx            forensics_cases  'my notes.txt'   photo_001.jpg   shared
- 2   Downloads   RunMe.zip        logs              navigation      readme.txt      user_info.txt`,
+        out: ` -         Documents        RunMe.zip         maze            photo_001.jpg        user_info.txt
+ 1         Downloads        field_notes      'my notes.txt'   readme.txt           webfiles
+ 2         Extra_Practice   forensics_cases   navigation      screenshot_lab.jpg
+ Desktop   LinUx            logs              perms           shared`,
       },
       {
         title: 'Files or folders? Read the first character',
@@ -721,6 +725,8 @@ ntp:x:123:123:NTP:/var/empty:/sbin/nologin
 smmsp:x:209:209:smmsp:/var/spool/mqueue:/sbin/nologin
 guest:x:405:100:guest:/dev/null:/sbin/nologin
 nobody:x:65534:65534:nobody:/:/sbin/nologin
+apache:x:100:101:apache:/var/www:/sbin/nologin
+vsftp:x:101:21:vsftp:/var/lib/ftp:/sbin/nologin
 student:x:1000:1000::/home/student:/bin/bash
 tc:x:1001:1001::/home/tc:/bin/bash
 diana:x:1002:1002::/home/diana:/bin/bash
@@ -766,6 +772,8 @@ ntp:!::0:::::
 smmsp:!::0:::::
 guest:!::0:::::
 nobody:!::0:::::
+apache:!:20423:0:99999:7:::
+vsftp:!:20423:0:99999:7:::
 student:$6$Lx7stu01$9y684pgWYD4jnaecjQzLslODPwDBgvcKbm5soOplum9sCNCexYad7Ali6YQV9PiPQplZb.6UB9h7Dwp2b9Wtz0:20423::::::
 tc:$6$Lx7tc002$j4EnGmcOy.2BEel9veQP3oe5vlI.swgrdWIKL1mPjRYWHVRqy3CYIhf9JokniYZiTloeBnYb6Nv5eShuJz8jb.:20423::::::
 diana:$6$Lx7dia03$plKdnoh6008RgHRvmWWF0CrVRZLSX3AGbRBMY87ctNEf0PwSDHXeBmigVTvO8XjcWmLCo/aN9XvUEl.qcsWzk1:20423::::::
@@ -851,7 +859,7 @@ drwxr-xr-x 755 project
         title: 'Why /etc/shadow is 640',
         code: `ls -l /etc/shadow
 stat -c '%a' /etc/shadow`,
-        out: `-rw-r----- 1 root shadow 1234 Dec  1 09:00 /etc/shadow
+        out: `-rw-r----- 1 root shadow 1289 Dec  1 09:00 /etc/shadow
 640`,
         note: 'Root reads and writes, the `shadow` group reads, everyone else gets nothing: password hashes stay locked away.',
       },
@@ -1032,6 +1040,7 @@ ls -l tool`,
 /usr/bin/gpasswd
 /usr/bin/passwd
 /usr/bin/sudo
+/usr/sbin/suexec
 /bin/bbsuid
 /bin/mount
 /bin/su
@@ -1281,8 +1290,9 @@ auth.log                [ <=>                ] 536.21K  1.72MB/s    in 0.3s
 
 2026-12-17 06:28:15 (1.72 MB/s) - 'auth.log' saved [549080]
 
-total 540
--rw-r--r-- 1 student student 549080 Dec 17 06:28 auth.log`,
+total 544
+-rw-r--r-- 1 student student 549080 Dec 17 06:28 auth.log
+-rw------- 1 student student    399 Dec  1 09:00 id_grace`,
         note: 'The sandbox can only download files this site hosts (the browser blocks the rest). The 192.168.87.1 address is v86’s virtual router.',
       },
     ],
@@ -1602,10 +1612,13 @@ grep -ic 'failed' auth.log`,
       {
         title: 'Search a whole folder',
         code: `grep -r 'nc.deb' /var/log/`,
-        out: `/var/log/archive/auth2.log:Apr 20 02:16:11 webserver01 sudo:   www-data : TTY=pts/0 ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/dpkg -i /tmp/nc.deb
+        out: `grep: /var/log/apache2: Permission denied
+/var/log/archive/auth2.log:Apr 20 02:16:11 webserver01 sudo:   www-data : TTY=pts/0 ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/dpkg -i /tmp/nc.deb
+grep: /var/log/samba/cores: Permission denied
 grep: /var/log/sudo.log: Permission denied
 grep: /var/log/dmesg: Permission denied
-grep: /var/log/messages: Permission denied`,
+grep: /var/log/messages: Permission denied
+grep: /var/log/auth.log: Permission denied`,
         note: 'Each match starts with its file name. Files you can’t read are reported, not searched.',
       },
       {
@@ -1887,6 +1900,615 @@ b`,
       'Total lines (`wc -l`) and distinct values (`sort | uniq | wc -l`) answer different questions.',
     ],
   },
+  // ---------------------------------------------------------------- 21
+  {
+    id: 'services',
+    num: '21',
+    label: 'Ports and services',
+    group: 'services',
+    icon: 'M4 6h16v12H4zM8 10v4M12 10v4M16 10v4',
+    title: 'Ports and network services',
+    lead: 'A network service is a program waiting on a port for clients to connect. This sandbox runs four: SSH, FTP, a web server and SMB shares, all reachable at `localhost`.',
+    ref: [
+      ['client → server:port', 'The client asks; the service listening on that port answers'],
+      ['22 SSH · 21 FTP · 80 HTTP · 445 SMB', 'Well-known ports: conventions, not rules'],
+      ['ping -c 1 HOST', 'Is the machine there? Rule this out before blaming a service'],
+      ['ping -n HOST', 'Numbers only: skip turning the IP back into a name'],
+      ["grep -w '22/tcp' /etc/services", 'Which service normally uses a port'],
+      ['netstat -tln', 'Listening TCP ports, numeric'],
+      ['sudo netstat -tapn', 'Every TCP socket with its program and PID'],
+      ['nc HOST PORT', 'Raw TCP connection: shows what the service says first (its banner)'],
+      ['sudo systemctl start ssh', 'Kali: start a service (`stop`, `status`, `enable` work the same way)'],
+      ['systemctl list-units --type=service', 'Kali: the running services'],
+      ['sudo rc-service sshd start', 'This sandbox (Alpine) uses OpenRC: `rc-service` and `rc-update show`'],
+      ['install → start → verify', '`apt install`, `systemctl start`, then `netstat` to prove it listens'],
+    ],
+    examples: [
+      {
+        title: 'Is the machine there?',
+        code: `ping -c 1 localhost | head -n 1
+ping -c 1 192.168.86.1 > /dev/null && echo 'the gateway answers'`,
+        out: `PING localhost (127.0.0.1): 56 data bytes
+the gateway answers`,
+        note: 'ping turned the name into an address. With an IP, Kali’s ping looks up the name the other way (a reverse lookup); `-n` skips that.',
+      },
+      {
+        title: 'Which service uses which port?',
+        code: `grep -w -e '21/tcp' -e '22/tcp' -e '80/tcp' -e '445/tcp' /etc/services`,
+        out: `ftp		21/tcp
+ssh		22/tcp				# SSH Remote Login Protocol
+http		80/tcp		www		# WorldWideWeb HTTP
+microsoft-ds	445/tcp				# Microsoft Naked CIFS`,
+        note: '/etc/services is the name ↔ port list programs use. It doesn’t mean anything is listening.',
+      },
+      {
+        title: 'Which ports are listening?',
+        code: `netstat -tln`,
+        out: `Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State      
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN     
+tcp        0      0 0.0.0.0:21              0.0.0.0:*               LISTEN     
+tcp        0      0 0.0.0.0:139             0.0.0.0:*               LISTEN     
+tcp        0      0 0.0.0.0:445             0.0.0.0:*               LISTEN     
+tcp6       0      0 :::80                   :::*                    LISTEN     
+tcp6       0      0 :::22                   :::*                    LISTEN     
+tcp6       0      0 :::139                  :::*                    LISTEN     
+tcp6       0      0 :::4444                 :::*                    LISTEN     
+tcp6       0      0 :::445                  :::*                    LISTEN     `,
+        note: '`0.0.0.0` means every address on this machine. `:::` is the same for IPv6. 4444 is the lab’s netwatch listener.',
+      },
+      {
+        title: 'Which program owns each port?',
+        code: `sudo netstat -tlpn`,
+        check: false,
+        out: `[sudo] password for student: 
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      1603/sshd: /usr/sbi 
+tcp        0      0 0.0.0.0:21              0.0.0.0:*               LISTEN      1750/vsftpd         
+tcp        0      0 0.0.0.0:139             0.0.0.0:*               LISTEN      1717/smbd           
+tcp        0      0 0.0.0.0:445             0.0.0.0:*               LISTEN      1717/smbd           
+tcp6       0      0 :::80                   :::*                    LISTEN      1633/httpd          
+tcp6       0      0 :::22                   :::*                    LISTEN      1603/sshd: /usr/sbi 
+tcp6       0      0 :::139                  :::*                    LISTEN      1717/smbd           
+tcp6       0      0 :::4444                 :::*                    LISTEN      1665/nc             
+tcp6       0      0 :::445                  :::*                    LISTEN      1717/smbd           `,
+        note: 'The last column ties each port to a program and PID. Without sudo it shows `-` for programs you don’t own.',
+      },
+      {
+        title: 'The services on this machine',
+        code: `rc-update show default
+rc-service sshd status`,
+        out: `               acllab | default
+              apache2 | default
+            labclient | default
+             netwatch | default
+                samba | default
+                 sshd | default
+               vsftpd | default
+ * status: started`,
+        note: 'The services that start at boot, then one service’s state. Kali: `systemctl list-units --type=service` and `systemctl status ssh`.',
+      },
+      {
+        title: 'Stop a service, prove it, start it again',
+        code: `sudo rc-service vsftpd stop
+netstat -tln | grep -c ':21 '
+sudo rc-service vsftpd start
+netstat -tln | grep -c ':21 '`,
+        out: ` * Stopping vsftpd ...
+0
+ * Starting vsftpd ...
+ [ ok ]
+1`,
+        note: '0 lines for port 21 while it’s stopped, 1 once it’s back. Kali: `sudo systemctl stop vsftpd`.',
+      },
+      {
+        title: 'What does a port say first?',
+        code: `echo QUIT | nc localhost 21`,
+        out: `220 (vsFTPd 3.0.5)
+221 Goodbye.`,
+        note: 'nc speaks no protocol. The FTP server sent its banner before any login; `QUIT` made it say goodbye.',
+      },
+    ],
+    traps: [
+      'A port number is a convention: SSH can listen on 2222. Check what’s listening instead of assuming.',
+      'Installing a service doesn’t start it. Start it, then check it with `netstat`.',
+      '`LISTEN` means waiting for clients, not that anyone is connected.',
+      'If ping fails, fix the network first: every service will look broken until you do.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 22
+  {
+    id: 'ssh',
+    num: '22',
+    label: 'SSH',
+    group: 'services',
+    icon: 'M8 15a4 4 0 1 1 3.9-5H21v3h-2v2h-3v-2h-4.1A4 4 0 0 1 8 15z',
+    title: 'Remote shell with SSH',
+    lead: 'SSH gives you a shell on another machine, encrypted end to end, on port 22. Here the other machine is this one: `localhost`. Passwords are each user’s own name.',
+    ref: [
+      ['ssh user@host', 'Log in as that user; asks for their password'],
+      ['ssh -p 2222 user@host', 'A server on another port'],
+      ['ssh -i keyfile user@host', 'Prove who you are with a private key instead of a password'],
+      ["ssh user@host 'command'", 'Run one command remotely, then disconnect'],
+      ['exit', 'End the session: “Connection to host closed.”'],
+      ['Permission denied (publickey,password)', 'Login refused; lists the methods the server accepts'],
+      ['Are you sure you want to continue connecting?', 'First visit: `yes` saves the host key in ~/.ssh/known_hosts'],
+      ['md5sum file', '32-hex fingerprint: same bytes, same hash'],
+      ['/etc/ssh/sshd_config', 'Server settings: `Port`, `PasswordAuthentication`, `PubkeyAuthentication`'],
+      ['sudo apt install openssh-server', 'Kali: install the server, then `sudo systemctl start ssh`'],
+      ['Accepted password for USER from IP', 'auth.log: a successful SSH login'],
+      ['Failed password for USER from IP', 'auth.log: a wrong password'],
+    ],
+    examples: [
+      {
+        title: 'Log in and look around',
+        code: `ssh bob@localhost
+whoami
+ls
+exit`,
+        passwords: ['bob'],
+        out: `bob@localhost's password: 
+bob
+DATA  ssh_note.txt  todo.txt
+logout
+Connection to localhost closed.`,
+        note: 'The password doesn’t echo. After login the prompt says `bob@alpine`: every command runs as bob until `exit`.',
+      },
+      {
+        title: 'Read a file, then fingerprint another',
+        code: `ssh bob@localhost 'cat ssh_note.txt; md5sum DATA/badge.jpg'`,
+        passwords: ['bob'],
+        out: `bob@localhost's password: 
+SSH note: everything in this session travels encrypted.
+dbf5635945f93317a314c497c5b82ab6  DATA/badge.jpg`,
+        note: 'An image can’t be read as text, but its MD5 hash proves which file it is. Change one byte and the hash changes completely.',
+      },
+      {
+        title: 'A wrong password',
+        code: `ssh bob@localhost`,
+        passwords: ['bobby', 'bobby', 'bobby'],
+        out: `bob@localhost's password: 
+Permission denied, please try again.
+bob@localhost's password: 
+Permission denied, please try again.
+bob@localhost's password: 
+bob@localhost: Permission denied (publickey,password,keyboard-interactive).`,
+        note: 'Three tries, then the server gives up. It never says whether the user or the password was wrong.',
+      },
+      {
+        title: 'A key-only account',
+        code: `ssh grace@localhost`,
+        out: `grace@localhost: Permission denied (publickey,keyboard-interactive).`,
+        note: 'Only `publickey` is listed: grace’s account doesn’t accept passwords at all.',
+      },
+      {
+        title: 'Log in with a key',
+        code: `ls -l ~/Downloads/id_grace
+ssh -i ~/Downloads/id_grace grace@localhost whoami`,
+        out: `-rw------- 1 student student 399 Dec  1 09:00 /home/student/Downloads/id_grace
+grace`,
+        note: 'No password prompt: the key answered the server’s challenge. ssh refuses a key file other users can read, so keep it at 600.',
+      },
+      {
+        title: 'Grab the SSH banner',
+        code: `echo | nc localhost 22`,
+        out: `SSH-2.0-OpenSSH_9.6
+Invalid SSH identification string.`,
+        note: '`SSH-2.0` is the protocol version, `OpenSSH_9.6` the server software, sent before any login. nc’s empty line isn’t valid SSH, so the server complains and hangs up.',
+      },
+      {
+        title: 'The server’s settings',
+        code: `grep -E '^#?(Port|PasswordAuthentication|PubkeyAuthentication) ' /etc/ssh/sshd_config
+tail -n 2 /etc/ssh/sshd_config`,
+        out: `#Port 22
+#PubkeyAuthentication yes
+#PasswordAuthentication yes
+Match User grace
+	PasswordAuthentication no`,
+        note: 'A `#` line shows the default without setting it. The `Match` block turns passwords off for grace only.',
+      },
+      {
+        title: 'Logins in auth.log',
+        code: `ssh bob@localhost true
+sudo grep -o 'Accepted password for [a-z]* from [0-9.]*' /var/log/auth.log | tail -n 1`,
+        passwords: ['bob', 'student'],
+        out: `bob@localhost's password: 
+[sudo] password for student: 
+Accepted password for bob from 127.0.0.1`,
+        note: 'Every SSH login is a line in /var/log/auth.log; wrong passwords show up as `Failed password for bob`. `grep -o` drops the time and PID, `tail -n 1` keeps the newest.',
+      },
+    ],
+    traps: [
+      'After login, commands run on the remote machine. Check the hostname in the prompt before you type.',
+      '`Permission denied` means the server refused the credentials, not that the connection failed.',
+      'A private key is as good as a password: anyone with the file can log in.',
+      'Editing sshd_config changes nothing until the SSH service restarts.',
+      'MD5 is fine for checking a file hasn’t changed, not for storing passwords.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 23
+  {
+    id: 'ftp',
+    num: '23',
+    label: 'FTP',
+    group: 'services',
+    icon: 'M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4',
+    title: 'File transfer with FTP',
+    lead: 'FTP moves files over port 21 and sends everything, password included, as plain text. Every reply from the server starts with a three-digit code.',
+    ref: [
+      ['ftp host', 'Connect, then answer the Name and Password prompts'],
+      ['ls · cd · get file · put file · bye', 'Commands at the `ftp>` prompt'],
+      ['220', 'Service ready: the banner, sent before you log in'],
+      ['331', 'Username accepted, send the password'],
+      ['230', 'Login successful'],
+      ['530', 'Login incorrect'],
+      ['221', 'Goodbye'],
+      ['nc host 21', 'Read the banner without logging in'],
+      ['ftp://host', 'Browser or file manager: same login, same plain text'],
+      ['/etc/vsftpd.conf', 'vsftpd settings: `anonymous_enable`, `local_enable`, `write_enable`'],
+      ['OK LOGIN / FAIL LOGIN', 'Lines in /var/log/vsftpd.log, with the user and client IP'],
+      ['sudo apt install vsftpd', 'Kali: install the server, then `sudo systemctl start vsftpd`'],
+    ],
+    examples: [
+      {
+        title: 'The FTP banner',
+        code: `echo QUIT | nc localhost 21`,
+        out: `220 (vsFTPd 3.0.5)
+221 Goodbye.`,
+        note: '220 and the software version arrive before any username. vsFTPd 3.0.5 is a version you can look up.',
+      },
+      {
+        title: 'A login, code by code',
+        code: `printf 'user diana diana\\nbye\\n' | ftp -nv localhost`,
+        out: `Connected to localhost.
+220 (vsFTPd 3.0.5)
+331 Please specify the password.
+230 Login successful.
+221 Goodbye.`,
+        note: '`-n` skips the automatic login, `-v` prints every reply. 220 ready → 331 send the password → 230 logged in → 221 goodbye.',
+      },
+      {
+        title: 'A wrong FTP password',
+        code: `printf 'user diana nope\\nbye\\n' | ftp -nv localhost`,
+        out: `Connected to localhost.
+220 (vsFTPd 3.0.5)
+331 Please specify the password.
+530 Login incorrect.
+Login failed.
+221 Goodbye.`,
+        note: '530 instead of 230. The username was accepted (331); the password wasn’t.',
+      },
+      {
+        title: 'An interactive session',
+        code: `ftp localhost
+diana
+diana
+ls
+cd Pictures
+get banner.jpg
+bye`,
+        check: false,
+        setup: false,
+        out: `Connected to localhost.
+220 (vsFTPd 3.0.5)
+Name (localhost:student): diana
+331 Please specify the password.
+Password:
+230 Login successful.
+ftp> ls
+200 PORT command successful. Consider using PASV.
+150 Here comes the directory listing.
+drwxr-xr-x    2 1002     1002            0 Dec 01 09:00 Pictures
+-rw-r--r--    1 1002     1002           37 Dec 01 09:00 report.txt
+226 Directory send OK.
+ftp> cd Pictures
+250 Directory successfully changed.
+ftp> get banner.jpg
+200 PORT command successful. Consider using PASV.
+150 Opening BINARY mode data connection for banner.jpg (32 bytes).
+226 Transfer complete.
+32 bytes received in 0.0177 seconds (1.76 kbytes/s)
+ftp> bye
+221 Goodbye.`,
+        note: 'Lines 2 and 3 answer the Name and Password prompts. The password doesn’t echo, but it crossed the network as plain text. `get` saved banner.jpg in the folder you started ftp from.',
+      },
+      {
+        title: 'List and download without the prompt',
+        code: `curl -s ftp://localhost/ -u diana:diana
+curl -s ftp://localhost/report.txt -u diana:diana`,
+        out: `drwxr-xr-x    2 1002     1002            0 Dec 01 09:00 Pictures
+-rw-r--r--    1 1002     1002           37 Dec 01 09:00 report.txt
+Q4 report draft: numbers due Friday.`,
+        note: 'curl speaks FTP too: a folder URL lists it, a file URL prints the file.',
+      },
+      {
+        title: 'Is anonymous login allowed?',
+        code: `sudo grep -E '^(anonymous|local|write)_enable' /etc/vsftpd.conf`,
+        out: `[sudo] password for student: 
+anonymous_enable=NO
+local_enable=YES
+write_enable=YES`,
+        note: '`anonymous_enable=NO`: no login without a real account. YES would let anyone in. The file is root-only (600), hence sudo.',
+      },
+      {
+        title: 'Who logged in over FTP?',
+        code: `sudo grep LOGIN /var/log/vsftpd.log | cut -d']' -f2-`,
+        out: ` [diana] OK LOGIN: Client "127.0.0.1"
+ [diana] FAIL LOGIN: Client "127.0.0.1"
+ [diana] OK LOGIN: Client "127.0.0.1"
+ [diana] OK LOGIN: Client "127.0.0.1"`,
+        note: 'vsftpd keeps its own log: one line per login made in the examples above. `cut` drops the date and PID, leaving the user, the result and the client IP.',
+      },
+    ],
+    traps: [
+      'Anyone capturing the traffic can read an FTP password. Use SSH (sftp, scp) for anything that matters.',
+      'The 220 banner tells strangers which server software and version you run.',
+      '`anonymous_enable=YES` lets anyone log in without a password.',
+      'FTP logins go to /var/log/vsftpd.log, not auth.log.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 24
+  {
+    id: 'web',
+    num: '24',
+    label: 'Web servers',
+    group: 'services',
+    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18',
+    title: 'Web servers and page source',
+    lead: 'A web server answers HTTP requests on port 80: ask for a path, get a file. `curl` prints exactly what the server sent, which is what View Page Source shows.',
+    ref: [
+      ['http://IP/', 'No domain needed: the browser adds port 80'],
+      ['http://IP/page.html', 'Any file on the server, linked or not'],
+      ['404 Not Found', 'The server is up; that file isn’t there'],
+      ['curl URL', 'Print the page source'],
+      ['curl -I URL', 'Headers only: status line, Server software'],
+      ['view-source:URL / Ctrl + U', 'The same source in a browser'],
+      ['<!DOCTYPE html>', 'First line of a normal HTML page'],
+      ['<!-- … -->', 'HTML comment: hidden on the page, visible in the source'],
+      ['Right-click → Inspect', 'DevTools: the live page; edits are local and vanish on reload'],
+      ['disabled', 'Attribute that greys out a button; deleting it changes only your tab'],
+      ['python3 -m http.server 7000', 'Serve the current folder (default port 8000; Kali: `python`)'],
+      ['/var/www/html', 'Apache’s document root: index.html is the homepage'],
+      ['/var/log/apache2/access.log', 'One line per request: IP, time, path, status'],
+      ['sudo apt install apache2', 'Kali: install, then `sudo systemctl start apache2`'],
+    ],
+    examples: [
+      {
+        title: 'Fetch the homepage',
+        code: `curl http://localhost`,
+        out: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>LX Lab intranet</title>
+</head>
+<body>
+  <h1>LX Lab intranet</h1>
+  <p>Welcome to the lab web server.</p>
+  <p><a href="about.html">About the lab</a> · <a href="button.html">Reports</a></p>
+</body>
+</html>`,
+        note: 'No file name asked for, so Apache sent index.html.',
+      },
+      {
+        title: 'Just the headers',
+        code: `curl -sI http://localhost | grep -E '^(HTTP|Server)'`,
+        out: `HTTP/1.1 200 OK
+Server: Apache/2.4.65 (Unix)`,
+        note: 'The `Server` header names the software, like a banner.',
+      },
+      {
+        title: 'The first line of the source',
+        code: `curl -s http://localhost | head -n 1`,
+        out: `<!DOCTYPE html>`,
+      },
+      {
+        title: 'Comments are in the source',
+        code: `curl -s http://localhost/about.html | grep '<!--'`,
+        out: `  <!-- TODO: delete staff-old.html before launch, it still lists everyone's extension -->`,
+        note: 'The browser hides comments; the file still carries them to every visitor.',
+      },
+      {
+        title: 'A page nobody linked to',
+        code: `curl -s http://localhost/staff-old.html | grep '<p>'`,
+        out: `  <p>diana · ext 1002 · analyst</p>
+  <p>grace · ext 1004 · auditor</p>`,
+        note: 'No menu points here. The comment gave the name away, and that was enough.',
+      },
+      {
+        title: 'A page that isn’t there',
+        code: `curl -s -o /dev/null -w '%{http_code}\\n' http://localhost/admin.html`,
+        out: `404`,
+        note: '`-o /dev/null` throws the page away, `-w` prints the status code. 404 still proves the server is up.',
+      },
+      {
+        title: 'Find the disabled button',
+        code: `curl -s http://localhost/button.html | grep disabled`,
+        out: `  <button id="download" disabled>Download report</button>`,
+        note: 'In DevTools, deleting `disabled` makes the button clickable in your tab only. The server’s file is unchanged.',
+      },
+      {
+        title: 'Apache’s files on disk',
+        code: `ls /var/www/html
+curl -s http://localhost/files/ | grep -o '<title>.*</title>'`,
+        out: `about.html  button.html  files  index.html  staff-old.html
+<title>Index of /files</title>`,
+        note: 'files/ has no index.html, so Apache lists the folder instead.',
+      },
+      {
+        title: 'Who asked for what?',
+        code: `sudo tail -n 3 /var/log/apache2/access.log | cut -d' ' -f1,6-9`,
+        out: `[sudo] password for student: 
+::1 "GET /admin.html HTTP/1.1" 404
+::1 "GET /button.html HTTP/1.1" 200
+::1 "GET /files/ HTTP/1.1" 200`,
+        note: 'Client IP, request (method and path), status code, size. One line per request.',
+      },
+      {
+        title: 'Serve a folder with Python',
+        code: `cd ~/webfiles/drop
+python3 -m http.server 7000 &
+sleep 15
+curl -s http://localhost:7000/ | grep '<li>'
+kill %1`,
+        check: false,
+        setup: false,
+        out: `[1] 1893
+Serving HTTP on 0.0.0.0 port 7000 (http://0.0.0.0:7000/) ...
+127.0.0.1 - - [21/Dec/2026 07:56:43] "GET / HTTP/1.1" 200 -
+<li><a href="list.txt">list.txt</a></li>
+<li><a href="notes.txt">notes.txt</a></li>`,
+        note: 'drop/ has no index.html, so the server lists its files. `&` runs the server in the background; it takes a few seconds to start in this emulator. Each request is logged. Kali: `python -m http.server`.',
+      },
+      {
+        title: 'A folder with index.html',
+        code: `cd ~/webfiles/site
+python3 -m http.server 7001 &
+sleep 15
+curl -s http://localhost:7001/
+kill %1`,
+        check: false,
+        setup: false,
+        out: `[1] 1911
+Serving HTTP on 0.0.0.0 port 7001 (http://0.0.0.0:7001/) ...
+127.0.0.1 - - [21/Dec/2026 07:57:03] "GET / HTTP/1.1" 200 -
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>My site</title></head>
+<body><h1>I am index.html</h1></body>
+</html>`,
+        note: 'With index.html in the folder, the server sends the page instead of a listing. In the foreground, stop the server with Ctrl + C.',
+      },
+    ],
+    traps: [
+      'A page with no link to it is still reachable by anyone who guesses or finds its name.',
+      'Nothing in an HTML comment is secret: every visitor downloads it.',
+      'Editing a page in DevTools changes only your browser tab, never the server.',
+      'No index.html means a directory listing: every file in the folder is on show.',
+      '`python -m http.server` has no login and no encryption. Stop it when you’re done.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 25
+  {
+    id: 'smb',
+    num: '25',
+    label: 'SMB shares',
+    group: 'services',
+    icon: 'M3 6h7l2 2h9v11H3zM9 14h6M12 11v6',
+    title: 'File sharing with SMB',
+    lead: 'SMB shares folders over port 445; Samba is the Linux server. One server can offer several shares, each with its own login.',
+    ref: [
+      ['smbclient -L //host -N', 'List the shares, no password (`-N`)'],
+      ['smbclient //host/share -N', 'Open a share as a guest'],
+      ['smbclient //host/share -U user', 'Log in as a user (asks for the password)'],
+      ['-U user%password', 'Password inline: no prompt, but it lands in your shell history'],
+      ["-c 'ls; get file'", 'Run share commands, then exit'],
+      ['smb: \\> ls · cd · get · put · help · exit', 'Commands inside a session'],
+      ['\\\\host\\share', 'The same share in Windows Explorer or a file manager'],
+      ['A · D · H', 'File attributes: archive, directory, hidden'],
+      ['NT_STATUS_ACCESS_DENIED', 'This user isn’t allowed on this share'],
+      ['NT_STATUS_LOGON_FAILURE', 'Wrong username or password'],
+      ['445 (139)', 'SMB ports: 139 is the older NetBIOS transport'],
+    ],
+    examples: [
+      {
+        title: 'What shares are there?',
+        code: `smbclient -L //localhost -N`,
+        out: `
+	Sharename       Type      Comment
+	---------       ----      -------
+	Public          Disk      Open to everyone
+	HR              Disk      HR documents
+	USB             Disk      Backup drive
+	Finance         Disk      Finance team
+	IPC$            IPC       IPC Service (LX Lab file server)
+SMB1 disabled -- no workgroup available`,
+        note: 'Four shares plus IPC$, the server’s own. Listing them proves nothing about opening them. The SMB1 line only means the old NetBIOS browsing is off.',
+      },
+      {
+        title: 'The open share',
+        code: `smbclient //localhost/Public -N -c 'ls'`,
+        out: `  .                                   D        0  Tue Dec  1 09:00:00 2026
+  ..                                  D        0  Tue Dec  1 09:00:00 2026
+  welcome.txt                         N       64  Tue Dec  1 09:00:00 2026
+
+		1048576 blocks of size 1024. 524288 blocks available`,
+        note: 'No password needed. Guest access on a real server is worth reporting.',
+      },
+      {
+        title: 'A share that wants a login',
+        code: `smbclient //localhost/HR -N -c 'ls'`,
+        out: `tree connect failed: NT_STATUS_ACCESS_DENIED`,
+      },
+      {
+        title: 'Log in to a share',
+        code: `smbclient //localhost/HR -U diana%diana -c 'ls'`,
+        out: `  .                                   D        0  Tue Dec  1 09:00:00 2026
+  ..                                  D        0  Tue Dec  1 09:00:00 2026
+  Contracts                           D        0  Tue Dec  1 09:00:00 2026
+  policy.txt                          N       45  Tue Dec  1 09:00:00 2026
+
+		1048576 blocks of size 1024. 524288 blocks available`,
+      },
+      {
+        title: 'One login doesn’t open every share',
+        code: `smbclient //localhost/Finance -U diana%diana -c 'ls'`,
+        out: `tree connect failed: NT_STATUS_ACCESS_DENIED`,
+        note: 'diana is valid on HR and USB, not on Finance. Test each share on its own.',
+      },
+      {
+        title: 'Dig through folders',
+        code: `smbclient //localhost/USB -U diana%diana -c 'ls; cd Personal; ls; cd 2026; ls'`,
+        out: `  .                                   D        0  Tue Dec  1 09:00:00 2026
+  ..                                  D        0  Tue Dec  1 09:00:00 2026
+  Personal                            D        0  Tue Dec  1 09:00:00 2026
+
+		1048576 blocks of size 1024. 524288 blocks available
+  .                                   D        0  Tue Dec  1 09:00:00 2026
+  ..                                  D        0  Tue Dec  1 09:00:00 2026
+  2026                                D        0  Tue Dec  1 09:00:00 2026
+
+		1048576 blocks of size 1024. 524288 blocks available
+  .                                   D        0  Tue Dec  1 09:00:00 2026
+  ..                                  D        0  Tue Dec  1 09:00:00 2026
+  backup-notes.txt                    N       47  Tue Dec  1 09:00:00 2026
+
+		1048576 blocks of size 1024. 524288 blocks available`,
+        note: 'List, step into the folder you see, list again.',
+      },
+      {
+        title: 'Hidden, not protected',
+        code: `smbclient //localhost/Finance -U grace%grace -c 'ls'`,
+        out: `  .                                   D        0  Tue Dec  1 09:00:00 2026
+  ..                                  D        0  Tue Dec  1 09:00:00 2026
+  .payroll.txt                        H       53  Tue Dec  1 09:00:00 2026
+  budget.txt                          N       23  Tue Dec  1 09:00:00 2026
+
+		1048576 blocks of size 1024. 524288 blocks available`,
+        note: '`H` marks a hidden file. File managers skip it; smbclient lists it.',
+      },
+      {
+        title: 'Download from a share',
+        code: `smbclient //localhost/Finance -U grace%grace -c 'get .payroll.txt' 2> /dev/null
+cat .payroll.txt`,
+        cwd: '~/Downloads',
+        out: `Payroll export. Hidden is not the same as protected.`,
+        note: '`get` saves into the folder you started smbclient from.',
+      },
+    ],
+    traps: [
+      'A share you can see in the list may still refuse you: listing isn’t access.',
+      'Each share has its own users. A login that works on one may fail on the next.',
+      'A dot at the start of a name hides a file from browsing, not from anyone who looks.',
+      '`-U user%password` puts the password in your shell history. Leave it out to be prompted.',
+    ],
+  },
+
 ];
 
 export const SANDBOX = {

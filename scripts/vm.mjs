@@ -10,7 +10,8 @@ const ROOT = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][A-Z0-9]|\x1b[=>]/g;
 const ANY_PROMPT = /(^|\n)[^\n]*@alpine:[^\n]*[$#] $/;
-const PASSWORD = /(\[sudo\] password for \w+: |Password: )$/;
+// sudo, su / login, ssh ("bob@localhost's password: ") and smbclient prompts.
+const PASSWORD = /(\[sudo\] password for \w+: |Password: |\S+@\S+'s password: |Password for \[[^\]]*\]: )$/;
 
 export async function bootVM() {
   const emulator = new V86({
@@ -59,11 +60,12 @@ export async function bootVM() {
 
   /**
    * Runs one line and returns what it printed (ANSI codes removed).
-   * `passwords` answers sudo / su password prompts in order (default: student).
+   * `passwords` answers sudo / su / ssh password prompts in order (default:
+   * student). The array is consumed, so one array can span an example's lines.
    */
   async function runLine(line, { passwords = [], timeout = 30000 } = {}) {
     buf = '';
-    const answers = [...passwords];
+    const answers = passwords;
     // \036 = record separator: the echoed command shows the escape as text,
     // the output contains the real byte, so the markers can't be confused.
     // All on one line: anything typed ahead would be read by sudo as the password.

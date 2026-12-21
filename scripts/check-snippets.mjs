@@ -52,9 +52,10 @@ for (const section of SECTIONS) {
 async function runExample(vm, ex) {
   if (ex.cwd) await vm.runLine(`cd ${ex.cwd}`);
   const outs = [];
+  const passwords = [...(ex.passwords ?? [])]; // shared by the example's lines
   for (const line of ex.code.split('\n')) {
     if (!line.trim() || line.trim().startsWith('#')) continue;
-    const r = await vm.runLine(line, { passwords: ex.passwords ?? [] });
+    const r = await vm.runLine(line, { passwords });
     if (r.out) outs.push(r.out);
     if (r.timedOut) outs.push('[timed out]');
   }
