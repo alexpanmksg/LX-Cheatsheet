@@ -19,7 +19,7 @@ RUN apk add --no-cache \
       util-linux-doc shadow-doc sudo-doc acl-doc iproute2-doc net-tools-doc wget-doc curl-doc \
       unzip-doc zip-doc less-doc nano-doc cmatrix-doc tree-doc file-doc \
       openssh openssh-doc vsftpd vsftpd-doc apache2 samba-server samba-client samba-common-tools \
-      python3 rsyslog inetutils-ftp
+      python3 rsyslog inetutils-ftp nmap nmap-scripts nmap-doc
 
 # Lab users, files, logs and services. Everything the cheatsheet examples use.
 COPY files/ /tmp/lab/

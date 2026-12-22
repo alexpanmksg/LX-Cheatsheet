@@ -2,6 +2,7 @@ import CodeBlock from './CodeBlock.jsx';
 import RichText from './RichText.jsx';
 import Icon from './Icon.jsx';
 import PermCalc from './PermCalc.jsx';
+import NmapBuilder from './NmapBuilder.jsx';
 
 const PLAY = 'M6 4l14 8-14 8V4Z';
 
@@ -38,6 +39,15 @@ export default function SectionView({ section, onTry }) {
             Permission calculator
           </span>
           <PermCalc onTry={onTry} />
+        </section>
+      )}
+
+      {section.widget === 'nmap' && (
+        <section className="sheet-block" aria-labelledby={`${section.id}-nmap`}>
+          <span className="cap" id={`${section.id}-nmap`}>
+            nmap command builder
+          </span>
+          <NmapBuilder onTry={onTry} />
         </section>
       )}
 

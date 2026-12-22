@@ -1907,6 +1907,7 @@ b`,
     label: 'Ports and services',
     group: 'services',
     icon: 'M4 6h16v12H4zM8 10v4M12 10v4M16 10v4',
+    widget: 'nmap',
     title: 'Ports and network services',
     lead: 'A network service is a program waiting on a port for clients to connect. This sandbox runs four: SSH, FTP, a web server and SMB shares, all reachable at `localhost`.',
     ref: [
@@ -1918,6 +1919,11 @@ b`,
       ['netstat -tln', 'Listening TCP ports, numeric'],
       ['sudo netstat -tapn', 'Every TCP socket with its program and PID'],
       ['nc HOST PORT', 'Raw TCP connection: shows what the service says first (its banner)'],
+      ['nmap HOST', 'Scan the 1,000 most common TCP ports from outside'],
+      ['nmap -p 22,80 HOST', 'Only these ports (`-p-` = all 65,535, `-F` = top 100)'],
+      ['nmap -sV HOST', 'Identify the software and version on each open port'],
+      ['nmap -sn 192.168.1.0/24', 'Find the machines that are up on a network, no port scan'],
+      ['open · closed · filtered', 'nmap’s answers: a service replied, nothing is listening, a firewall hides it'],
       ['sudo systemctl start ssh', 'Kali: start a service (`stop`, `status`, `enable` work the same way)'],
       ['systemctl list-units --type=service', 'Kali: the running services'],
       ['sudo rc-service sshd start', 'This sandbox (Alpine) uses OpenRC: `rc-service` and `rc-update show`'],
@@ -2010,12 +2016,74 @@ netstat -tln | grep -c ':21 '`,
 221 Goodbye.`,
         note: 'nc speaks no protocol. The FTP server sent its banner before any login; `QUIT` made it say goodbye.',
       },
+      {
+        title: 'Scan ports with nmap',
+        code: `nmap -p 21,22,23,80 localhost`,
+        check: false,
+        out: `Starting Nmap 7.94 ( https://nmap.org ) at 2026-12-22 12:00 UTC
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.0075s latency).
+
+PORT   STATE  SERVICE
+21/tcp open   ftp
+22/tcp open   ssh
+23/tcp closed telnet
+80/tcp open   http
+
+Nmap done: 1 IP address (1 host up) scanned in 1.68 seconds`,
+        note: 'netstat asks this machine what is listening; nmap knocks from outside, so it works on other machines too. `closed` means the machine answered but nothing listens there.',
+      },
+      {
+        title: 'A fast scan can miss a port',
+        code: `nmap -F localhost | grep open
+nmap localhost | grep open`,
+        out: `21/tcp  open  ftp
+22/tcp  open  ssh
+80/tcp  open  http
+139/tcp open  netbios-ssn
+445/tcp open  microsoft-ds
+21/tcp   open  ftp
+22/tcp   open  ssh
+80/tcp   open  http
+139/tcp  open  netbios-ssn
+445/tcp  open  microsoft-ds
+4444/tcp open  krb524`,
+        note: '`-F` checks 100 common ports, plain nmap 1,000. Only the second finds 4444. `-p-` checks all 65,535 and takes about a minute here.',
+      },
+      {
+        title: 'What is really running on a port?',
+        code: `nmap -p 22,4444 localhost | grep open
+nmap -sV -p 22,4444 localhost | grep open`,
+        out: `22/tcp   open  ssh
+4444/tcp open  krb524
+22/tcp   open  ssh     OpenSSH 9.6 (protocol 2.0)
+4444/tcp open  echo`,
+        note: 'Without `-sV` the SERVICE column is only the usual name for that port number. `-sV` talks to the service: 4444 isn’t krb524, it’s the lab’s listener sending back whatever it receives. The first `-sV` is slow here (20 seconds or more) while the sandbox loads nmap’s scripts.',
+      },
+      {
+        title: 'Run an nmap script',
+        code: `nmap -p 80 --script=http-title localhost | grep -e open -e title`,
+        out: `80/tcp open  http
+|_http-title: LX Lab intranet`,
+        note: 'Scripts do extra checks on the ports they find. This one reads the web page’s title.',
+      },
+      {
+        title: 'Save a scan and search it later',
+        code: `nmap -p 21-25 -oN scan.txt localhost > /dev/null
+grep closed scan.txt`,
+        out: `23/tcp closed telnet
+24/tcp closed priv-mail
+25/tcp closed smtp`,
+        note: '`-oN` saves the normal report to a file. Keep it and compare it with a later scan to see what changed.',
+      },
     ],
     traps: [
       'A port number is a convention: SSH can listen on 2222. Check what’s listening instead of assuming.',
       'Installing a service doesn’t start it. Start it, then check it with `netstat`.',
       '`LISTEN` means waiting for clients, not that anyone is connected.',
       'If ping fails, fix the network first: every service will look broken until you do.',
+      'Only scan machines you own or have permission to test. A port scan of someone else’s machine can be against the law.',
+      'Plain `nmap` checks 1,000 ports, not all of them. A service on an unusual port only shows up with `-p-`.',
     ],
   },
 
