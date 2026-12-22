@@ -53,7 +53,7 @@ describe('cheatsheet content', () => {
   });
 
   it('only uses widgets SectionView knows', () => {
-    for (const s of SECTIONS) if (s.widget) expect(['permcalc']).toContain(s.widget);
+    for (const s of SECTIONS) if (s.widget) expect(['permcalc', 'nmap']).toContain(s.widget);
   });
 
   it('has unique example titles (check:snippets --fix finds examples by title)', () => {

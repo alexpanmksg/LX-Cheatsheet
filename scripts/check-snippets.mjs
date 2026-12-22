@@ -55,7 +55,9 @@ async function runExample(vm, ex) {
   const passwords = [...(ex.passwords ?? [])]; // shared by the example's lines
   for (const line of ex.code.split('\n')) {
     if (!line.trim() || line.trim().startsWith('#')) continue;
-    const r = await vm.runLine(line, { passwords });
+    // nmap -sV can take 30 s in the emulator, more on a slow CI machine.
+    const timeout = /\bnmap\b/.test(line) ? 120000 : 30000;
+    const r = await vm.runLine(line, { passwords, timeout });
     if (r.out) outs.push(r.out);
     if (r.timedOut) outs.push('[timed out]');
   }

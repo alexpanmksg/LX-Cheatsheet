@@ -27,6 +27,7 @@ Docker on the Mac is Colima (`colima start --vm-type vz`), binaries in `~/.local
 - `sandbox/`: Dockerfile + seed. Outputs must stay deterministic (fixed password salts, fixed file dates, seeded log generator), because the cheatsheet shows exact output.
 - ACLs: v86 9p can't store xattrs ("Setxattr not supported"), so `setfacl` only works in `~/shared`, a tmpfs mounted and filled at boot by `sandbox/files/acllab` (OpenRC service `acllab`). The snapshot captures it.
 - `src/components/PermCalc.jsx` + `permMath.js`: the permission calculator, shown on sections with `widget: 'permcalc'`.
+- `src/components/NmapBuilder.jsx` + `nmapFlags.js` (flag catalogue) + `nmapCommand.js` (command, clashes, warnings): the nmap builder, `widget: 'nmap'`. Flags and `CLASHES` were checked against real nmap 7.94: do the same when changing them. Try it always scans `localhost`.
 - Network services (sections 21–25): sshd, vsftpd, apache2 and samba (smbd only) run in the VM and are used on `localhost`. Fixed SSH host key and grace's key pair live in `sandbox/files/services/ssh/` so known_hosts and outputs match every build; Samba's `dfree command` reports a fixed disk size. rsyslog (not busybox syslogd) writes `/var/log/auth.log`. Log lines carry times and PIDs, so examples print them through `grep -o` or `cut`.
 - Networking: v86 `fetch` backend. The guest can only reach URLs the browser can fetch (same-origin / CORS).
 
