@@ -1,0 +1,10 @@
+/usr/bin/ssh
+/etc/passwd
+/home/student/readme.txt
+/usr/bin/curl
+/tmp/.cache/shadow_backup.zip
+/etc/hosts
+/usr/bin/python3
+/var/log/auth.log
+/etc/ssh/sshd_config
+/usr/bin/nmap

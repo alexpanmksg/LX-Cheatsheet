@@ -1,0 +1,10 @@
+/etc/hosts
+/etc/passwd
+/etc/ssh/sshd_config
+/home/student/readme.txt
+/usr/bin/curl
+/usr/bin/nmap
+/usr/bin/python3
+/usr/bin/ssh
+/usr/bin/wget
+/var/log/auth.log

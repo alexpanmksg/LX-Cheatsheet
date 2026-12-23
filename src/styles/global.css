@@ -518,6 +518,10 @@ a:hover {
   color: var(--sage);
   font-weight: 700;
 }
+.tok-key {
+  color: var(--text);
+  font-weight: 700;
+}
 .tok-flag {
   color: var(--sage-light);
 }
@@ -626,6 +630,20 @@ a:hover {
   white-space: pre;
   overflow-x: auto;
   tab-size: 4;
+}
+/* A script file's source, above the command that runs it. */
+.script {
+  margin-bottom: 2px;
+  background: var(--bg-sidebar);
+}
+.script .k {
+  display: block;
+  padding: 10px 16px 0;
+  color: var(--text-muted);
+  font: 700 12px var(--font-mono);
+}
+.script .code {
+  padding-top: 6px;
 }
 .output {
   display: flex;

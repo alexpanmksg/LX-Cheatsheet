@@ -4,10 +4,12 @@
 //   id, num, label, group, icon   sidebar tab (icon = one SVG path in a 24×24 box)
 //   title, lead                   the section heading and the one-line description
 //   ref                           quick-reference rows: [syntax, what it does]
-//   examples                      { title, code, out, note?, check?, cwd?, passwords? }
+//   examples                      { title, code, out, script?, note?, check?, cwd?, passwords? }
 //                                   code  = one or more command lines
 //                                   out   = exactly what the sandbox prints (checked by
 //                                           `npm run check:snippets`, unless check: false)
+//                                   script = file in sandbox/files/home/scripts/ whose source is
+//                                           shown above the command
 //                                   cwd   = folder the example runs in (Try it does `cd` first)
 //                                   passwords = answers to sudo / su / ssh / ftp prompts, in order
 //                                   note  = one short line under the example
@@ -19,7 +21,8 @@
 // Content follows the NX201 Linux Fundamentals module books (Intro to Linux,
 // Linux Commands, Text Manipulation) and the Permissions module book (sections
 // 10–11). Sections 21–25 cover network services (SSH, FTP, web, SMB), which
-// run inside the sandbox on localhost. The sandbox is Alpine Linux 3.19, so
+// run inside the sandbox on localhost. Sections 26–34 cover Bash scripting and
+// checking files. The sandbox is Alpine Linux 3.19, so
 // where Kali and Alpine differ (apt vs apk, systemctl vs rc-service, the
 // default umask) the section says so.
 
@@ -29,7 +32,9 @@ export const SECTION_GROUPS = [
   { id: 'system', title: '3: Users, software & system' },
   { id: 'text', title: '4: Text manipulation' },
   { id: 'services', title: '5: Network services' },
-  { id: 'run', title: '6: Run commands' },
+  { id: 'scripting', title: '6: Bash scripting' },
+  { id: 'verify', title: '7: Decode, verify, compare' },
+  { id: 'run', title: '8: Run commands' },
 ];
 
 export const SECTIONS = [
@@ -66,7 +71,7 @@ drwxr-xr-x  3 diana    diana    0 Dec  1 09:00 diana
 drwxr-xr-x  2 eve      eve      0 Dec  1 09:00 eve
 drwxr-xr-x  3 grace    grace    0 Dec  1 09:00 grace
 drwxr-xr-x  2 linuxsec linuxsec 0 Dec  1 09:00 linuxsec
-drwxr-xr-x 17 student  student  0 Dec  1 09:00 student
+drwxr-xr-x 19 student  student  0 Dec  1 09:00 student
 drwxr-xr-x  3 tc       tc       0 Dec  1 09:00 tc`,
         note: '`ls` lists, `-l` asks for the long format, `/home` is the folder to list.',
       },
@@ -400,10 +405,10 @@ pwd`,
         title: 'Names only',
         code: `ls`,
         cwd: '~',
-        out: ` -         Documents        RunMe.zip         maze            photo_001.jpg        user_info.txt
- 1         Downloads        field_notes      'my notes.txt'   readme.txt           webfiles
- 2         Extra_Practice   forensics_cases   navigation      screenshot_lab.jpg
- Desktop   LinUx            logs              perms           shared`,
+        out: ` -         Documents        RunMe.zip         logs            perms                scripts
+ 1         Downloads        evidence          maze            photo_001.jpg        shared
+ 2         Extra_Practice   field_notes      'my notes.txt'   readme.txt           user_info.txt
+ Desktop   LinUx            forensics_cases   navigation      screenshot_lab.jpg   webfiles`,
       },
       {
         title: 'Files or folders? Read the first character',
@@ -810,7 +815,7 @@ eve:$1$Lx7eve07$6Yn0TblnGDOh121ioJmtU/:20423::::::`,
       ['r=4  w=2  x=1', 'Add them per triad: rwx = 7, r-x = 5, r-- = 4, --- = 0'],
       ['chmod 755 file', 'Set all nine bits at once: rwxr-xr-x'],
       ['chmod 640 file', 'rw-r-----: owner reads and writes, group reads, others nothing'],
-      ['chmod u+x file', 'Add execute for the owner, leave the rest alone'],
+      ['chmod u+x file', 'Add execute for the owner, leave the rest alone (scripts: section 26)'],
       ['chmod g-w,o-r file', 'Take write from the group and read from others'],
       ['chmod a=r file', 'Read-only for everyone (u owner, g group, o others, a all)'],
       ['chmod -R 750 dir', 'The folder and everything inside it'],
@@ -1664,6 +1669,7 @@ Apr 20 02:19:03 webserver01 sudo:   www-data : TTY=pts/0 ; PWD=/tmp ; USER=root 
       ['wc file', 'Lines, words, bytes, name'],
       ['wc -l file', 'Lines only'],
       ['wc -l a b', 'Each file plus a total'],
+      ['wc -l *.log', 'The same for every file ending in .log'],
       ["grep 'x' file | wc -l", 'Filter, then count'],
       ["grep -c 'x' file", 'The same count in one command'],
     ],
@@ -1781,9 +1787,11 @@ cat -n auth.log | head -n 99 | tail -n 1`,
       ["awk '{print $1}' file", 'First field of every line'],
       ["awk '{print $1, $2, $3}' file", 'Several fields, separated by a space'],
       ["awk '{print NF}'", 'How many fields a line has'],
+      ["awk '{print $(NF-3)}'", 'Count from the end: fourth field from the last'],
+      ["awk '$1 > 10'", 'Only lines whose first field is above 10'],
       ['sort', 'Alphabetical order'],
       ['sort -n  /  sort -nr', 'Numeric order, smallest / largest first'],
-      ['sort | uniq', 'Remove repeats (uniq only merges neighbours)'],
+      ['sort | uniq  =  sort -u', 'Remove repeats (uniq only merges neighbours)'],
       ['sort | uniq -c', 'Count each distinct value'],
       ['… | sort | uniq | wc -l', 'How many distinct values'],
       ['… | uniq -c | sort -nr | head', 'Top values'],
@@ -1895,7 +1903,7 @@ b`,
     ],
     traps: [
       '`uniq` without `sort` first misses repeats that aren’t on neighbouring lines.',
-      'Field numbers shift between line types: on “invalid user” lines the IP is `$13`, not `$11`.',
+      'Field numbers shift between line types: on “invalid user” lines the IP is `$13`, not `$11`. `$(NF-3)` is the IP on both.',
       'Plain `sort` puts 10 before 9. Sort counts with `sort -n` (or `-nr` for largest first).',
       'Total lines (`wc -l`) and distinct values (`sort | uniq | wc -l`) answer different questions.',
     ],
@@ -2332,7 +2340,7 @@ write_enable=YES`,
     ref: [
       ['http://IP/', 'No domain needed: the browser adds port 80'],
       ['http://IP/page.html', 'Any file on the server, linked or not'],
-      ['404 Not Found', 'The server is up; that file isn’t there'],
+      ['404 Not Found', 'The server is up; that file isn’t there. Section 29 tests a list of names in a loop'],
       ['curl URL', 'Print the page source'],
       ['curl -I URL', 'Headers only: status line, Server software'],
       ['view-source:URL / Ctrl + U', 'The same source in a browser'],
@@ -2578,6 +2586,922 @@ cat .payroll.txt`,
     ],
   },
 
+  // ---------------------------------------------------------------- 26
+  {
+    id: 'scripts',
+    num: '26',
+    label: 'Writing and running scripts',
+    group: 'scripting',
+    icon: 'M6 3h9l4 4v14H6zM9 12l2 2-2 2M13 16h3',
+    title: 'Writing and running scripts',
+    lead: 'A script is a text file of commands that bash runs from top to bottom. If a command works at the prompt, it works in a script.',
+    ref: [
+      ['#!/bin/bash', 'Shebang: first line, first column. Names the program that runs the file'],
+      ['# text', 'Comment: bash skips it'],
+      ['nano script.sh', 'Write or edit a script'],
+      ['bash script.sh', 'Run it. Needs only read permission'],
+      ['chmod +x script.sh', 'Allow it to run as a program (section 10)'],
+      ['./script.sh', 'Run it as a program. Needs `x` and a working shebang'],
+      ['echo "text"', 'Print a line'],
+      ['command > file', 'Write the output to a file, replacing what was there'],
+      ['command >> file', 'Add the output to the end of a file'],
+      ['command &', 'Run in the background and give the prompt back'],
+      ['jobs  /  kill %1', 'List background jobs / stop job 1'],
+    ],
+    examples: [
+      {
+        title: 'Read a script, then run it',
+        script: 'hello.sh',
+        code: `bash hello.sh`,
+        cwd: '~/scripts',
+        out: `Hello from a script
+student
+/home/student/scripts`,
+        note: 'The shebang and the comment print nothing. The three commands run in order.',
+      },
+      {
+        title: 'Two ways to run it',
+        code: `./hello.sh
+chmod +x hello.sh
+./hello.sh`,
+        cwd: '~/scripts',
+        out: `-bash: ./hello.sh: Permission denied
+Hello from a script
+student
+/home/student/scripts`,
+        note: '`./` needs the `x` bit. `bash hello.sh` worked without it, because bash only had to read the file.',
+      },
+      {
+        title: 'Why the ./ matters',
+        code: `hello.sh`,
+        cwd: '~/scripts',
+        out: `-bash: hello.sh: command not found`,
+        note: 'Without `./` the shell only looks in the folders listed in `$PATH`, and this folder isn’t one of them.',
+      },
+      {
+        title: 'A shebang with a typo',
+        script: 'badpath.sh',
+        code: `./badpath.sh
+bash badpath.sh`,
+        cwd: '~/scripts',
+        out: `-bash: ./badpath.sh: cannot execute: required file not found
+The commands are fine, the first line is not`,
+        note: 'The missing file is `/bin/bsh`, not the script. Naming bash yourself skips the shebang.',
+      },
+      {
+        title: 'Replace or add',
+        code: `echo "first" > log.txt
+echo "second" > log.txt
+echo "third" >> log.txt
+cat log.txt`,
+        cwd: '~/scripts',
+        out: `second
+third`,
+        note: '`>` wiped “first” without asking. `>>` kept “second”.',
+      },
+      {
+        title: 'Run something in the background',
+        code: `sleep 60 &
+jobs
+kill %1`,
+        check: false,
+        setup: false,
+        out: `[1] 1893
+[1]+  Running                 sleep 60 &`,
+        note: 'The number after `[1]` is the PID. Without `&` the prompt would be gone for a minute.',
+      },
+      {
+        title: 'One failed line doesn’t stop the rest',
+        script: 'order.sh',
+        code: `bash order.sh; echo "status: $?"`,
+        cwd: '~/scripts',
+        out: `1. Starting
+cat: missing.txt: No such file or directory
+2. Still going
+status: 0`,
+        note: 'Line 3 failed, line 4 still ran, and the script reported success (`0`). Section 31 shows how to make it stop.',
+      },
+    ],
+    traps: [
+      '`Permission denied` means the `x` bit is missing. `command not found` usually means you forgot `./`.',
+      'Nothing may come before `#!`: a space or an empty line turns the shebang into a plain comment.',
+      '`>` empties the file before the command runs. Use `>>` for anything you want to keep.',
+      'A success message at the end proves nothing if the script never checked the steps before it.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 27
+  {
+    id: 'variables',
+    num: '27',
+    label: 'Variables and input',
+    group: 'scripting',
+    icon: 'M8 4H5v16h3M16 4h3v16h-3M10 9l4 6M14 9l-4 6',
+    title: 'Variables, input and arguments',
+    lead: 'A variable is a name for a value. Set it with `name=value`, use it with `$name`. The value can be typed in the script, taken from a command, asked for, or given on the command line.',
+    ref: [
+      ['name=Alice', 'Set a variable: no `$`, no spaces around `=`'],
+      ['name="Alice Smith"', 'Quote a value that has spaces'],
+      ['echo "$name"', 'Use it: the `$` fetches the value'],
+      ['"$name"  vs  \'$name\'', 'Double quotes fetch the value, single quotes print `$name`'],
+      ['today=$(date)', 'Command substitution: keep a command’s output'],
+      ['read name', 'Wait for the user to type a line, store it in `name`'],
+      ['read first last', 'First word in `first`, the rest in `last`'],
+      ['$1  $2  $3', 'First, second, third argument'],
+      ['$0', 'The script’s own name'],
+      ['$#  /  $@', 'How many arguments / all of them'],
+      ['target=$2', 'Give an argument a readable name'],
+    ],
+    examples: [
+      {
+        title: 'Set it, then use it',
+        code: `name=Alice
+echo "Hello, $name"
+echo "Hello, name"`,
+        out: `Hello, Alice
+Hello, name`,
+        note: 'No `$`, no lookup: the last line prints the word itself.',
+      },
+      {
+        title: 'No spaces around =',
+        code: `name = Alice`,
+        out: `-bash: name: command not found`,
+        note: 'With spaces, bash takes `name` for a command and `=` for its first argument.',
+      },
+      {
+        title: 'Double or single quotes',
+        code: `name="Alice Smith"
+echo "I am $name"
+echo 'I am $name'`,
+        out: `I am Alice Smith
+I am $name`,
+      },
+      {
+        title: 'Keep a command’s output',
+        script: 'sysinfo.sh',
+        code: `bash sysinfo.sh`,
+        cwd: '~/scripts',
+        out: `User:    student
+Address: 192.168.86.100 
+The log holds 5415 events`,
+        note: 'Read `$(…)` as “run this and give me what it printed”.',
+      },
+      {
+        title: 'Ask the user',
+        script: 'ask.sh',
+        code: `printf 'Alice\\n30\\n' | bash ask.sh`,
+        cwd: '~/scripts',
+        out: `What is your name?
+How old are you?
+Hello, Alice. You are 30.`,
+        note: 'Here `printf` types the two answers. Run `bash ask.sh` on its own to type them yourself.',
+      },
+      {
+        title: 'Arguments by position',
+        script: 'args.sh',
+        code: `bash args.sh nmap 192.168.86.1 quick`,
+        cwd: '~/scripts',
+        out: `Script name $0: args.sh
+First       $1: nmap
+Second      $2: 192.168.86.1
+Third       $3: quick
+How many    $#: 3
+All of them $@: nmap 192.168.86.1 quick`,
+        note: '`$1` is the first word after the script’s name. The word `bash` isn’t counted.',
+      },
+      {
+        title: 'Where does a script use its arguments?',
+        code: `grep -n '=$[1-9]' scanner.sh`,
+        cwd: '~/scripts',
+        out: `8:tool=$1
+9:target=$2
+10:mode=$3`,
+        note: 'A good script renames its arguments near the top. These lines tell you what each one is for. Section 28 runs it.',
+      },
+    ],
+    traps: [
+      '`read $name` is wrong: `read` wants the name of the variable, so no `$`.',
+      'A script that seems frozen may be waiting at a `read`. Type something and press Enter.',
+      'Names are case-sensitive: `$Name` and `$name` are two variables.',
+      'A misspelled variable isn’t an error. Bash quietly uses an empty value.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 28
+  {
+    id: 'conditions',
+    num: '28',
+    label: 'Conditions and case',
+    group: 'scripting',
+    icon: 'M12 3v5M12 8l-6 5v8M12 8l6 5v8',
+    title: 'Making decisions with if and case',
+    lead: '`if` runs commands only when a test passes. `case` compares one value with a list of patterns and runs the first match.',
+    ref: [
+      ['if [ test ]; then … fi', 'Run the commands only if the test is true'],
+      ['else  /  elif [ test ]; then', 'Otherwise / otherwise, if this other test is true'],
+      ['[ "$a" == "$b" ]', 'Same text (`!=` different)'],
+      ['[ "$n" -eq 5 ]', 'Same number (`-ne` different)'],
+      ['-lt  -le  -gt  -ge', 'Less, less or equal, greater, greater or equal'],
+      ['[ -z "$a" ]', 'Empty'],
+      ['[ -f path ]  /  [ -d path ]', 'Is a file / is a folder'],
+      ['case "$x" in … esac', 'Compare `$x` with patterns, top to bottom'],
+      ['red|crimson) … ;;', 'One branch for two values; `;;` ends it'],
+      ['*) … ;;', 'Anything else. Put it last'],
+    ],
+    examples: [
+      {
+        title: 'Compare numbers',
+        script: 'age.sh',
+        code: `bash age.sh 20
+bash age.sh 15`,
+        cwd: '~/scripts',
+        out: `20: come in
+15: too young`,
+      },
+      {
+        title: 'Compare text',
+        script: 'gate.sh',
+        code: `echo "letmein" | bash gate.sh
+echo "opensesame" | bash gate.sh`,
+        cwd: '~/scripts',
+        out: `Password?
+Wrong password
+Password?
+FLAG{the_check_passed}`,
+        note: 'Anyone who can read the script can read the password: try `cat gate.sh`.',
+      },
+      {
+        title: 'File, folder or nothing',
+        script: 'filetype.sh',
+        code: `bash filetype.sh /etc
+bash filetype.sh /etc/passwd
+bash filetype.sh /etc/nothing`,
+        cwd: '~/scripts',
+        out: `/etc is a folder
+/etc/passwd is a file
+/etc/nothing does not exist`,
+      },
+      {
+        title: 'The spaces inside [ ] are required',
+        code: `x=5
+if [$x -eq 5 ]; then echo "five"; fi
+if [ $x -eq 5 ]; then echo "five"; fi`,
+        out: `-bash: [5: command not found
+five`,
+        note: '`[` is a command. Without the space bash looks for a command called `[5`.',
+      },
+      {
+        title: 'Quote the variable',
+        code: `name=
+if [ $name == Alice ]; then echo "hi"; else echo "no"; fi
+if [ "$name" == Alice ]; then echo "hi"; else echo "no"; fi`,
+        out: `-bash: [: ==: unary operator expected
+no
+no`,
+        note: 'Empty and unquoted, `$name` disappears and leaves `[ == Alice ]`. The quotes keep an empty value in place.',
+      },
+      {
+        title: 'Pick a branch with case',
+        script: 'fruit.sh',
+        code: `bash fruit.sh cherry
+bash fruit.sh banana
+bash fruit.sh Banana`,
+        cwd: '~/scripts',
+        out: `Red fruit
+Yellow fruit
+I don't know Banana`,
+        note: 'Patterns are case-sensitive, so `Banana` falls through to `*)`.',
+      },
+      {
+        title: 'One word changes what a script does',
+        script: 'scanner.sh',
+        code: `bash scanner.sh nmap localhost quick
+bash scanner.sh nmap localhost fast
+bash scanner.sh`,
+        cwd: '~/scripts',
+        out: `22/tcp open  ssh
+80/tcp open  http
+Unknown mode: fast
+Usage: bash scanner.sh tool target quick|full`,
+        note: 'The third argument reaches `case` as `$mode` and picks the ports. Try it with `full`.',
+      },
+    ],
+    traps: [
+      '`==` compares text and `-eq` compares numbers. `-eq` on words fails with “integer expression expected”.',
+      'Every `if` needs a `fi` and every `case` an `esac`.',
+      '`then` goes on its own line or after a `;`, never straight after `]`.',
+      'Leaving out `;;` between two branches is a syntax error: nothing in the `case` runs.',
+      '`*)` matches everything, so any branch below it can never run.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 29
+  {
+    id: 'loops',
+    num: '29',
+    label: 'Loops',
+    group: 'scripting',
+    icon: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5',
+    title: 'Repeating with for and while',
+    lead: '`for` runs its commands once for each item in a list. `while` keeps going as long as a test is true.',
+    ref: [
+      ['for x in a b c; do … done', 'Once per item, with the item in `$x`'],
+      ['for i in {1..5}', 'The numbers 1 to 5'],
+      ['for f in *.log', 'Every file whose name ends in .log'],
+      ['for w in $(cat list.txt)', 'Every word in a file'],
+      ['while [ $i -le 5 ]; do … done', 'Repeat while the test is true'],
+      ['while read -r line; do … done < file', 'Once per line of a file'],
+      ['i=$((i + 1))', 'Add 1 to a counter'],
+      ['((i++))', 'The same, shorter'],
+      ['Ctrl + C', 'Stop a loop that won’t end'],
+    ],
+    examples: [
+      {
+        title: 'Once per item',
+        code: `for i in 1 2 3; do echo "Pass $i"; done
+for color in red green blue; do echo "Color: $color"; done`,
+        out: `Pass 1
+Pass 2
+Pass 3
+Color: red
+Color: green
+Color: blue`,
+        note: 'The list can be numbers, words or file names.',
+      },
+      {
+        title: 'Count down with while',
+        script: 'countdown.sh',
+        code: `bash countdown.sh`,
+        cwd: '~/scripts',
+        out: `Count: 3
+Count: 2
+Count: 1
+Done, count is now 0`,
+        note: 'The loop stops when the test fails, at 0. Without the `count=` line it would never stop.',
+      },
+      {
+        title: 'Do the same to every file',
+        code: `for f in *.log; do echo "$f starts: $(head -n 1 $f | cut -c1-15)"; done`,
+        cwd: '~/logs',
+        out: `auth.log starts: Mar 15 00:17:01
+auth2.log starts: Apr 18 00:17:01`,
+      },
+      {
+        title: 'Try a list of page names',
+        script: 'findpages.sh',
+        code: `bash findpages.sh`,
+        cwd: '~/scripts',
+        out: `404 admin.html
+404 login.html
+200 index.html
+404 secret.html
+404 backup.html
+404 staff.html
+200 staff-old.html
+404 test.html`,
+        note: 'The server from section 24 answers 200 for a page that exists and 404 for one that doesn’t. `pages.txt` holds the guesses.',
+      },
+      {
+        title: 'Show only the pages that exist',
+        code: `bash findpages.sh | grep '^200'`,
+        cwd: '~/scripts',
+        out: `200 index.html
+200 staff-old.html`,
+        note: 'Nothing links to staff-old.html, but a guess finds it. Only do this to servers you have permission to test.',
+      },
+    ],
+    traps: [
+      'A `while` loop that never changes its own test runs forever. Press Ctrl + C.',
+      'Every `do` needs a `done`.',
+      '`for w in $(cat file)` splits on spaces too. For whole lines use `while read -r line`.',
+      'Test a loop with `echo` in front of the command first, above all when the command is `rm`.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 30
+  {
+    id: 'functions',
+    num: '30',
+    label: 'Functions',
+    group: 'scripting',
+    icon: 'M4 5h16v5H4zM12 10v4M6 14h12v5H6z',
+    title: 'Reusing code with functions',
+    lead: 'A function is a named block of commands. Defining it runs nothing; typing its name runs the block.',
+    ref: [
+      ['greet() { … }', 'Define: nothing runs yet'],
+      ['greet', 'Call: no parentheses'],
+      ['greet Alice', 'Call with an argument'],
+      ['$1 inside a function', 'The function’s first argument, not the script’s'],
+      ['greet "$1"', 'Pass the script’s first argument on'],
+      ["grep -n 'greet' script.sh", 'Find where it is defined and called'],
+    ],
+    examples: [
+      {
+        title: 'Define once, call twice',
+        script: 'greet.sh',
+        code: `bash greet.sh`,
+        cwd: '~/scripts',
+        out: `Hello, Alice!
+Hello, Bob!`,
+      },
+      {
+        title: 'Define before you call',
+        script: 'early.sh',
+        code: `bash early.sh`,
+        cwd: '~/scripts',
+        out: `early.sh: line 2: greet: command not found
+Hello`,
+        note: 'On line 2 bash hasn’t read the definition yet. The same call works on line 6.',
+      },
+      {
+        title: 'Build a message from several calls',
+        script: 'pieces.sh',
+        code: `bash pieces.sh`,
+        cwd: '~/scripts',
+        out: `----------------
+Host: 10.0.4.15
+Port: 22
+State: open
+----------------`,
+        note: 'The order of the calls decides the output, not the order of the definitions.',
+      },
+      {
+        title: 'A function has its own $1',
+        script: 'scope.sh',
+        code: `bash scope.sh nmap`,
+        cwd: '~/scripts',
+        out: `In the script, $1 is: nmap
+Inside the function, $1 is: scan complete
+Inside the function, $1 is: 
+Inside the function, $1 is: nmap
+Back in the script, $1 is: nmap`,
+        note: 'Called with nothing, the function’s `$1` is empty, even though the script’s `$1` is set.',
+      },
+      {
+        title: 'Trace a value back to its call',
+        code: `grep -n 'log_me' scanner.sh
+bash scanner.sh nmap localhost quick
+cat scan.log`,
+        cwd: '~/scripts',
+        out: `13:log_me() {
+23:log_me "$mode scan of $target"
+25:log_me "scan complete"
+22/tcp open  ssh
+80/tcp open  http
+LOG: quick scan of localhost
+LOG: scan complete`,
+        note: 'The first match is the definition, the other two are the calls. The full script is in section 28.',
+      },
+      {
+        title: 'A function in a loop',
+        script: 'even.sh',
+        code: `bash even.sh`,
+        cwd: '~/scripts',
+        out: `4 is even
+7 is odd
+10 is even`,
+        note: '`%` gives the remainder of a division. Even numbers leave 0.',
+      },
+    ],
+    traps: [
+      'A function that is never called does nothing, and bash won’t mention it.',
+      'Wrong output, no error? Check the order of the calls before you change the functions.',
+      'In `greet() { echo hi; }` on one line, the space after `{` and the last `;` are required.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 31
+  {
+    id: 'debugging',
+    num: '31',
+    label: 'Fixing broken scripts',
+    group: 'scripting',
+    icon: 'M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM3 8l5 3M21 8l-5 3M3 18l5-3M21 18l-5-3M9 5 7 3M15 5l2-2',
+    title: 'Fixing broken scripts',
+    lead: 'Read the first error, fix that one thing, run it again. One mistake can cause several messages, so the rest may disappear on their own.',
+    ref: [
+      ['script.sh: line 4: …', 'Where bash gave up. The mistake may be earlier'],
+      ['unexpected end of file', 'A `fi`, `done` or `esac` is missing'],
+      ['unexpected EOF while looking for matching `"\'', 'A quote was never closed'],
+      ['[5: command not found', 'No space after `[`'],
+      ['name: command not found', 'Spaces around `=`, or a typo'],
+      ['bash -n script.sh', 'Check the syntax without running anything'],
+      ['bash -x script.sh', 'Show each command as it runs'],
+      ['set -x  /  set +x', 'Turn that on / off inside a script'],
+      ['set -e', 'Stop the script at the first command that fails'],
+    ],
+    examples: [
+      {
+        title: 'A missing fi',
+        script: 'nofi.sh',
+        code: `bash nofi.sh`,
+        cwd: '~/scripts',
+        out: `nofi.sh: line 6: syntax error: unexpected end of file`,
+        note: 'Bash reached the end still waiting for `fi`. The line it names isn’t where the `fi` belongs.',
+      },
+      {
+        title: 'A quote that never closes',
+        script: 'noquote.sh',
+        code: `bash noquote.sh`,
+        cwd: '~/scripts',
+        out: `noquote.sh: line 2: unexpected EOF while looking for matching \`"'`,
+        note: 'Everything after the open quote became text, so not even `whoami` ran.',
+      },
+      {
+        title: 'A missing ;;',
+        script: 'nosemi.sh',
+        code: `bash nosemi.sh start`,
+        cwd: '~/scripts',
+        out: `nosemi.sh: line 4: syntax error near unexpected token \`)'
+nosemi.sh: line 4: \`  stop)  echo "Stopping" ;;'`,
+        note: 'The error points at line 4, but the `;;` is missing from line 3.',
+      },
+      {
+        title: 'Three mistakes, one at a time',
+        script: 'stacked.sh',
+        code: `cp stacked.sh fixed.sh
+bash fixed.sh
+sed -i 's/name = /name=/' fixed.sh
+bash fixed.sh
+echo "fi" >> fixed.sh
+bash fixed.sh
+sed -i 's/if \\["/if [ "/' fixed.sh
+bash fixed.sh`,
+        cwd: '~/scripts',
+        out: `fixed.sh: line 2: name: command not found
+fixed.sh: line 5: syntax error: unexpected end of file
+fixed.sh: line 5: syntax error: unexpected end of file
+fixed.sh: line 3: [Alice: command not found
+Welcome, Alice`,
+        note: 'The third mistake, a missing space after `[`, only shows up once the first two are fixed. `sed -i` edits the file here; in practice you would open it in `nano`.',
+      },
+      {
+        title: 'Check without running',
+        code: `bash -n nofi.sh
+bash -n hello.sh && echo "syntax OK"`,
+        cwd: '~/scripts',
+        out: `nofi.sh: line 6: syntax error: unexpected end of file
+syntax OK`,
+        note: 'This finds broken syntax only. A misspelled command or variable still passes.',
+      },
+      {
+        title: 'Watch a script work',
+        code: `bash -x countdown.sh`,
+        cwd: '~/scripts',
+        out: `+ count=3
++ '[' 3 -gt 0 ']'
++ echo 'Count: 3'
+Count: 3
++ count=2
++ '[' 2 -gt 0 ']'
++ echo 'Count: 2'
+Count: 2
++ count=1
++ '[' 1 -gt 0 ']'
++ echo 'Count: 1'
+Count: 1
++ count=0
++ '[' 0 -gt 0 ']'
++ echo 'Done, count is now 0'
+Done, count is now 0`,
+        note: 'Lines with `+` are the commands, with every variable already filled in. The script is in section 29.',
+      },
+      {
+        title: 'Stop at the first failure',
+        script: 'order.sh',
+        code: `bash -e order.sh; echo "status: $?"`,
+        cwd: '~/scripts',
+        out: `1. Starting
+cat: missing.txt: No such file or directory
+status: 1`,
+        note: '`bash -e` does the same as `set -e` at the top of the script. Compare with section 26: “Still going” is gone and the status is `1`.',
+      },
+    ],
+    traps: [
+      'Fix the first error, not the last. Later ones are often side effects.',
+      'For an end-of-file error, start at the reported line and read upwards.',
+      '`set -e` ignores failures inside an `if` test, and in every part of a pipe except the last.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 32
+  {
+    id: 'logscript',
+    num: '32',
+    label: 'A log analysis script',
+    group: 'scripting',
+    icon: 'M4 20V4M4 20h16M8 16v-4M12 16V7M16 16v-6',
+    title: 'Building a log analysis script',
+    lead: 'Test each question at the prompt, then put the answers in one script. The next folder of logs takes one command.',
+    ref: [
+      ['ls *.log | wc -l', 'How many logs are there?'],
+      ['wc -l *.log', 'Lines in each, then a total'],
+      ["grep 'text' *.log", 'Search them all; each match starts with its file name'],
+      ["grep -h 'text' *.log", 'The same without the file names'],
+      ["awk '{print $(NF-3)}'", 'Fourth field from the end: the IP on every login line'],
+      ['sort | uniq -c | sort -nr | head -n 5', 'Top five'],
+      ['sort | uniq -c | sort -n | tail -n 1', 'The top one'],
+      ["uniq -c | awk '$1 > 10'", 'Only values seen more than 10 times'],
+      ['sort -u', 'Each value once'],
+    ],
+    examples: [
+      {
+        title: 'How much is there to read?',
+        code: `ls *.log | wc -l
+wc -l *.log`,
+        cwd: '~/logs',
+        out: `2
+  5415 auth.log
+  1063 auth2.log
+  6478 total`,
+        note: 'Know the number of files first. A script that reads only one gives a wrong answer without an error.',
+      },
+      {
+        title: 'Failed logins in every log',
+        code: `grep -c 'Failed password' *.log
+grep 'Failed password' *.log | wc -l`,
+        cwd: '~/logs',
+        out: `auth.log:3276
+auth2.log:0
+3276`,
+        note: '`-c` counts per file. `wc -l` counts them all together.',
+      },
+      {
+        title: 'Who attacked the most?',
+        code: `grep -h 'Failed password' *.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -nr | head -n 5`,
+        cwd: '~/logs',
+        out: `   1100 175.126.176.21
+    815 61.177.172.13
+    517 218.92.0.112
+    338 45.148.10.62
+    236 103.99.0.122`,
+        note: 'More than in section 20, which left out the “invalid user” lines. Counting from the end reads the IP on both kinds.',
+      },
+      {
+        title: 'How many IPs failed more than 10 times?',
+        code: `grep -h 'Failed password' *.log | awk '{print $(NF-3)}' | sort | uniq -c | awk '$1 > 10' | wc -l`,
+        cwd: '~/logs',
+        out: `10`,
+        note: 'After `uniq -c`, `$1` is the count and `$2` the IP.',
+      },
+      {
+        title: 'Logins or people?',
+        code: `grep -h 'Accepted password' *.log | wc -l
+grep -h 'Accepted password' *.log | awk '{print $(NF-3)}' | sort -u | wc -l`,
+        cwd: '~/logs',
+        out: `22
+4`,
+        note: 'The first number counts logins, the second the addresses they came from.',
+      },
+      {
+        title: 'All of it in one script',
+        script: 'log_report.sh',
+        code: `bash log_report.sh ~/logs`,
+        cwd: '~/scripts',
+        out: `Log files:       2
+Events:          6478
+Failed logins:   3276
+Accepted logins: 22
+Top attacker (tries, IP):
+   1100 175.126.176.21
+IPs that got in, and how often they failed:
+10.0.4.15 0
+175.126.176.21 1100
+192.168.86.23 0
+192.168.86.40 0`,
+        note: 'One address failed 1100 times and also got in. That is where an investigation starts.',
+      },
+    ],
+    traps: [
+      'Look at the filtered lines before you count them. A wrong pattern still gives a number.',
+      'Without `-n`, `sort` puts 9 after 10, and the last line isn’t the largest count.',
+      '`tail -n 1` hides a tie. Look at the top five once.',
+      'If the IP column shows words or port numbers, the field number is wrong for that kind of line.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 33
+  {
+    id: 'encoding',
+    num: '33',
+    label: 'Encoding, archives and hashes',
+    group: 'verify',
+    icon: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2',
+    title: 'Encoding, archives and hashes',
+    lead: 'Base64 rewrites a file as plain text, zip packs files together, and a hash is a fingerprint of a file’s exact contents.',
+    ref: [
+      ['base64 file', 'Encode: letters, digits, `+`, `/`, often `=` at the end'],
+      ['base64 -d file > new', 'Decode into a new file'],
+      ['unzip file.zip', 'Extract here'],
+      ['unzip -l file.zip', 'List the contents only'],
+      ['unzip -P password file.zip', 'Extract with a password'],
+      ['skipping: … incorrect password', 'That file is locked'],
+      ['wc -c file', 'Size in bytes'],
+      ['md5sum file', 'The file’s MD5 fingerprint: always 32 characters'],
+      ['md5sum * | grep HASH', 'Which file has this fingerprint?'],
+      ['sha256sum file', 'A stronger fingerprint, used the same way'],
+    ],
+    examples: [
+      {
+        title: 'Encode and decode',
+        code: `echo "Meet at noon" | base64
+echo "TWVldCBhdCBub29uCg==" | base64 -d
+echo "***" | base64 -d`,
+        out: `TWVldCBhdCBub29uCg==
+Meet at noon
+base64: invalid input`,
+        note: 'No password was needed: base64 is not encryption. Text that isn’t base64 gives an error.',
+      },
+      {
+        title: 'Decode a file',
+        code: `base64 -d file01 > file01_decoded
+wc -c file01 file01_decoded
+head -n 3 file01_decoded`,
+        cwd: '~/evidence/encoded',
+        out: `296 file01
+217 file01_decoded
+513 total
+Decoded file 01
+record 1 of file 01
+record 2 of file 01`,
+        note: 'No message means it worked. The encoded copy is about a third larger.',
+      },
+      {
+        title: 'Decode a folder, find one by size',
+        code: `for f in file??; do base64 -d $f > \${f}_decoded; done
+wc -c *_decoded | grep 4821
+head -n 1 file07_decoded`,
+        cwd: '~/evidence/encoded',
+        out: `4821 file07_decoded
+You found it: the only file that is 4821 bytes.`,
+        note: '`file??` matches two characters after “file”, so files already decoded are left alone.',
+      },
+      {
+        title: 'Extract a zip',
+        code: `unzip archive1.zip
+cat note1.txt`,
+        cwd: '~/evidence/archives',
+        out: `Archive:  archive1.zip
+ extracting: note1.txt               
+Note 1: nothing unusual here.`,
+      },
+      {
+        title: 'Which archives are locked?',
+        code: `for z in *.zip; do unzip -o -P wrong $z 2>&1 | grep skipping; done`,
+        cwd: '~/evidence/archives',
+        out: `   skipping: note3.txt               incorrect password
+   skipping: note5.txt               incorrect password`,
+        note: 'Giving a wrong password on purpose stops unzip from asking for one. Check the whole set: here two of the six are locked.',
+      },
+      {
+        title: 'Open a locked archive',
+        code: `unzip -P winter26 archive3.zip
+cat note3.txt`,
+        cwd: '~/evidence/archives',
+        out: `Archive:  archive3.zip
+ extracting: note3.txt               
+Note 3: this one was locked.`,
+        note: 'Leave out `-P` and unzip asks for the password, which keeps it out of your history.',
+      },
+      {
+        title: 'Same size, different file',
+        code: `wc -c report3.txt report4.txt
+md5sum *.txt`,
+        cwd: '~/evidence/reports',
+        out: `32 report3.txt
+32 report4.txt
+64 total
+8964aa673cee59d520fe55741d701fbc  report1.txt
+8964aa673cee59d520fe55741d701fbc  report2.txt
+8964aa673cee59d520fe55741d701fbc  report3.txt
+05bf3bf8f566eafe9f781c29107f91c2  report4.txt
+8964aa673cee59d520fe55741d701fbc  report5.txt
+8964aa673cee59d520fe55741d701fbc  report6.txt`,
+        note: 'One changed character gives a completely different hash. Compare the two files with `diff` (section 34).',
+      },
+      {
+        title: 'Find a file by its hash',
+        code: `hash=$(md5sum report4.txt | cut -d' ' -f1)
+md5sum *.txt | grep $hash`,
+        cwd: '~/evidence/reports',
+        out: `05bf3bf8f566eafe9f781c29107f91c2  report4.txt`,
+        note: 'Normally the hash is given to you: paste it after `grep`.',
+      },
+    ],
+    traps: [
+      'Base64 hides nothing. Anyone can decode it.',
+      'Redirect decoded output to a file. Binary data on the screen can garble the terminal.',
+      'Not every `skipping` means a wrong password. `unzip` can’t open AES-encrypted zips even with the right one; use `7z`.',
+      'MD5 is fine for spotting a changed or damaged file, but two different files can be made to share one. Use `sha256sum` when someone might be cheating.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 34
+  {
+    id: 'compare',
+    num: '34',
+    label: 'Comparing lists and epoch time',
+    group: 'verify',
+    icon: 'M4 4h6v16H4zM14 4h6v16h-6zM7 9h0M17 9h0',
+    title: 'Comparing lists and epoch time',
+    lead: 'Compare what is there with what should be there, and the extra line stands out. Many logs store time as a count of seconds, which `date` turns into a date.',
+    ref: [
+      ['diff a b', '`<` only in a, `>` only in b'],
+      ['comm -23 a b', 'Only in a. Both files must be sorted'],
+      ['comm -13  /  comm -12', 'Only in b / in both'],
+      ['sort a -o a', 'Sort a file in place'],
+      ['<(command)', 'Use a command’s output where a file is expected'],
+      ['grep -Fxvf b a', 'Lines of a that aren’t in b. No sorting needed'],
+      ['epoch time', 'Seconds since 1 January 1970, 00:00 UTC'],
+      ['date -u -d @1700000000', 'Epoch to a readable date, in UTC'],
+      ["date -u -d '2024-01-01' +%s", 'A date to epoch'],
+      ["date -u -d @N '+%F %T'", 'Choose the format: 2023-11-14 22:13:20'],
+    ],
+    examples: [
+      {
+        title: 'Look at the two lists',
+        code: `wc -l *_files.txt
+head -n 3 system_files.txt`,
+        cwd: '~/evidence/lists',
+        out: ` 10 allowed_files.txt
+ 10 system_files.txt
+ 20 total
+/usr/bin/ssh
+/etc/passwd
+/home/student/readme.txt`,
+        note: 'One list holds what was found on a system, the other what is allowed. They have the same number of lines, so counting won’t find the odd one.',
+      },
+      {
+        title: 'The unlisted file, with grep',
+        code: `grep -Fxvf allowed_files.txt system_files.txt`,
+        cwd: '~/evidence/lists',
+        out: `/tmp/.cache/shadow_backup.zip`,
+        note: '`-f` reads patterns from the file, `-F` takes them literally, `-x` matches whole lines, `-v` keeps what doesn’t match.',
+      },
+      {
+        title: 'The same answer with comm',
+        code: `comm -23 <(sort system_files.txt) <(sort allowed_files.txt)`,
+        cwd: '~/evidence/lists',
+        out: `/tmp/.cache/shadow_backup.zip`,
+        note: '`-23` hides columns 2 (only in the second list) and 3 (in both).',
+      },
+      {
+        title: 'Both directions with diff',
+        code: `diff <(sort system_files.txt) <(sort allowed_files.txt)`,
+        cwd: '~/evidence/lists',
+        out: `5d4
+< /tmp/.cache/shadow_backup.zip
+9a9
+> /usr/bin/wget`,
+        note: '`<` is on the system but not allowed. `>` is allowed but not on the system.',
+      },
+      {
+        title: 'Epoch to a date and back',
+        code: `date -u -d @0
+date -u -d @1700000000
+date -u -d '2023-11-14 22:13:20' +%s`,
+        out: `Thu Jan  1 00:00:00 UTC 1970
+Tue Nov 14 22:13:20 UTC 2023
+1700000000`,
+        note: 'Keep the `-u`. Without it, two people in different time zones read two different times.',
+      },
+      {
+        title: 'Seconds between two events',
+        code: `echo $((1700003661 - 1700000000))
+date -u -d @3661 +%T`,
+        out: `3661
+01:01:01`,
+        note: 'Subtracting works because epoch time is only a number: 1 hour, 1 minute, 1 second.',
+      },
+      {
+        title: 'Convert a whole list',
+        code: `head -n 2 epochs.txt
+while read -r t; do date -u -d @$t '+%F %T'; done < epochs.txt > dates.txt
+head -n 2 dates.txt`,
+        cwd: '~/evidence/lists',
+        out: `1673563310
+1676395545
+2023-01-12 22:41:50
+2023-02-14 17:25:45`,
+      },
+      {
+        title: 'How many events in 2024?',
+        code: `grep '^2024' dates.txt | head -n 2
+grep '^2024' dates.txt | wc -l`,
+        cwd: '~/evidence/lists',
+        out: `2024-01-08 07:44:25
+2024-01-12 15:10:57
+24`,
+        note: 'Look at the lines first, then count. The `^` keeps a 2024 elsewhere on the line from matching.',
+      },
+    ],
+    traps: [
+      '`comm` on unsorted files gives wrong answers. Sort both first.',
+      'Compare in the right direction: swap the two files and you get what is missing instead of what is extra.',
+      'A 13-digit timestamp is in milliseconds. Drop the last three digits before you convert it.',
+      'Whether a file belongs depends on the allowed list. If that list is out of date, so is the answer.',
+    ],
+  },
 ];
 
 export const SANDBOX = {

@@ -6,6 +6,10 @@ import NmapBuilder from './NmapBuilder.jsx';
 
 const PLAY = 'M6 4l14 8-14 8V4Z';
 
+// The sandbox's own copies of the practice scripts, so the source shown is the source that runs.
+const SCRIPT_DIR = '../../sandbox/files/home/scripts/';
+const SCRIPTS = import.meta.glob('../../sandbox/files/home/scripts/*.sh', { query: '?raw', import: 'default', eager: true });
+
 /** One cheatsheet section: quick reference, examples with output, and traps. */
 export default function SectionView({ section, onTry }) {
   return (
@@ -72,6 +76,12 @@ export default function SectionView({ section, onTry }) {
                   Try it
                 </button>
               </div>
+              {ex.script && (
+                <div className="script">
+                  <span className="k">{ex.script}</span>
+                  <CodeBlock code={SCRIPTS[SCRIPT_DIR + ex.script].trimEnd()} prompt={false} />
+                </div>
+              )}
               <CodeBlock code={ex.code} />
               {ex.out !== undefined && (
                 <div className="output">

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SECTIONS, SECTION_GROUPS, SANDBOX } from './sections.js';
 import { tokenizeShell } from '../components/shellTokens.js';
@@ -6,7 +6,7 @@ import { tokenizeShell } from '../components/shellTokens.js';
 // Whether each example prints what it says is checked in the real sandbox by
 // `npm run check:snippets`. These tests check the shape the UI relies on.
 describe('cheatsheet content', () => {
-  it('has the 25 sections in course order', () => {
+  it('has the 34 sections in course order', () => {
     expect(SECTIONS.map((s) => s.label)).toEqual([
       'Command anatomy',
       'Who and where am I',
@@ -33,10 +33,19 @@ describe('cheatsheet content', () => {
       'FTP',
       'Web servers',
       'SMB shares',
+      'Writing and running scripts',
+      'Variables and input',
+      'Conditions and case',
+      'Loops',
+      'Functions',
+      'Fixing broken scripts',
+      'A log analysis script',
+      'Encoding, archives and hashes',
+      'Comparing lists and epoch time',
     ]);
   });
 
-  it('numbers sections 01–25 with unique ids', () => {
+  it('numbers sections 01–34 with unique ids', () => {
     expect(SECTIONS.map((s) => s.num)).toEqual(SECTIONS.map((_, i) => String(i + 1).padStart(2, '0')));
     const ids = [...SECTIONS, SANDBOX].map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -54,6 +63,12 @@ describe('cheatsheet content', () => {
 
   it('only uses widgets SectionView knows', () => {
     for (const s of SECTIONS) if (s.widget) expect(['permcalc', 'nmap']).toContain(s.widget);
+  });
+
+  it('only shows scripts the sandbox has', () => {
+    for (const ex of SECTIONS.flatMap((s) => s.examples)) {
+      if (ex.script) expect(existsSync(new URL(`../../sandbox/files/home/scripts/${ex.script}`, import.meta.url)), ex.script).toBe(true);
+    }
   });
 
   it('has unique example titles (check:snippets --fix finds examples by title)', () => {
@@ -93,5 +108,18 @@ describe('shell highlighter', () => {
 
   it('treats the word after sudo as a command and $VARS as variables', () => {
     expect(kinds('sudo cat $HOME')).toEqual(['tok-cmd:sudo', 'tok-cmd:cat', 'tok-var:$HOME']);
+  });
+
+  it('marks keywords and the commands after them', () => {
+    expect(kinds('for f in a b; do echo $f; done')).toEqual([
+      'tok-key:for', 'tok-key:in', 'tok-op:;', 'tok-key:do', 'tok-cmd:echo', 'tok-var:$f', 'tok-op:;', 'tok-key:done',
+    ]);
+    expect(kinds('  quick) ports=22 ;;')).toEqual(['tok-op:;;']);
+    expect(kinds('count=$((count - 1))')).toEqual([]);
+    expect(kinds('echo for in do')).toEqual(['tok-cmd:echo']);
+  });
+
+  it('leaves escaped dollars alone', () => {
+    expect(kinds('echo "\\$1 is $1"')).toEqual(['tok-cmd:echo', 'tok-string:"\\$1 is ', 'tok-var:$1', 'tok-string:"']);
   });
 });
