@@ -24,6 +24,14 @@ A Linux cheatsheet for beginners, one page per topic, with a **real Alpine Linux
 | | | 23 | FTP |
 | | | 24 | Web servers |
 | | | 25 | SMB shares |
+| | **Bash scripting** | | **Decode, verify, compare** |
+| 26 | Writing and running scripts | 33 | Encoding, archives and hashes |
+| 27 | Variables and input | 34 | Comparing lists and epoch time |
+| 28 | Conditions and case | | |
+| 29 | Loops | | |
+| 30 | Functions | | |
+| 31 | Fixing broken scripts | | |
+| 32 | A log analysis script | | |
 | ▶ | **Sandbox** | | |
 
 Each section has a quick-reference table, worked examples with their output (in orange), and a "Watch out" list of common mistakes.  Section 10 also has a **permission calculator**: flip the r/w/x switches or type a number and see the `ls -l` string and the `chmod` command. Section 21 has an **nmap command builder**: pick what you want to find out or switch on any of 125 flags, fill in their values, and copy the command or run it in the sandbox.
@@ -33,7 +41,7 @@ Each section has a quick-reference table, worked examples with their output (in 
 - Everything runs in your browser tab. GitHub Pages only serves the files.
 - The site restores a snapshot of an already-booted machine, so it's ready in seconds. The first visit downloads the snapshot; after that it's cached.
 - You're logged in as `student`. Every lab user's password is their own name (`student`, `tc`, `diana`, `bob`, `grace`, `eve`, `linuxsec`); root's is `toor`.
-- Practice files: `~` (field notes, forensics cases, the maze, `RunMe.zip`, files named `-` and `my notes.txt`), `/home/tc/3/f1…f29`, the logs in `~/logs` (`auth.log`, `auth2.log`), chmod practice files in `~/perms`, and the ACL practice folder `~/shared`, and folders to serve with Python in `~/webfiles`. All made-up data.
+- Practice files: `~` (field notes, forensics cases, the maze, `RunMe.zip`, files named `-` and `my notes.txt`), `/home/tc/3/f1…f29`, the logs in `~/logs` (`auth.log`, `auth2.log`), chmod practice files in `~/perms`, the ACL practice folder `~/shared`, folders to serve with Python in `~/webfiles`, scripts to run and repair in `~/scripts`, and files to decode, unlock and compare in `~/evidence`. All made-up data.
 - Network services on `localhost`, so the SSH, FTP, web and SMB sections connect to real servers: OpenSSH on 22, vsftpd on 21, Apache on 80 (document root `/var/www/html`), Samba on 445 with four shares (Public, HR, USB, Finance). rsyslog writes logins to `/var/log/auth.log`; vsftpd logs to `/var/log/vsftpd.log`.
 - GNU tools (coreutils, grep, gawk, procps, util-linux, net-tools, iproute2), `getfacl`/`setfacl`, `nmap` with its scripts, `sudo`, `man` pages, `nano`, `less`, `cmatrix`.
 - Every example has a **Try it** button that types the command into the sandbox and runs it.
@@ -91,6 +99,7 @@ src/
     mobile.css                Phone layout (≤ 760px)
 sandbox/
   Dockerfile                Alpine 3.19 i386 + packages + lab seed
+  files/home/scripts/       Practice scripts; the scripting sections show these same files
   files/seed.sh             Lab users, files, logs and services
   files/acllab              Mounts ~/shared (tmpfs) at boot: the only place ACLs work
   files/services/           SSH keys, vsftpd, Samba and rsyslog configs, web pages for the network services sections

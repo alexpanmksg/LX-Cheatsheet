@@ -144,6 +144,9 @@
   .ref-code {
     font-size: 13px;
   }
+  .script .k {
+    padding: 10px 12px 0;
+  }
   .code {
     font-size: 13px;
     padding: 12px;

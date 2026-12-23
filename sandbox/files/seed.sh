@@ -126,6 +126,36 @@ chmod 600 perms/project/configs/db.conf
 chmod 750 perms/project/scripts
 chmod 755 perms/project/scripts/setup.sh
 
+# scripts: the Bash scripting sections. Only badpath.sh starts with its x bit
+# (its shebang is the problem). noquote, nofi, nosemi and stacked are broken on purpose.
+chmod 644 scripts/*
+chmod 755 scripts/badpath.sh
+
+# evidence: base64 files, zips (two locked), look-alike reports and file lists.
+mkdir -p evidence/encoded evidence/archives evidence/reports
+for i in $(seq -w 1 12); do
+  { echo "Decoded file $i"; for n in $(seq 1 $((10#$i * 7 % 12 + 3))); do echo "record $n of file $i"; done; } > /tmp/plain
+  if [ "$i" = 07 ]; then
+    # The one to find by its size: exactly 4821 bytes.
+    { echo 'You found it: the only file that is 4821 bytes.'; printf 'filler %04d\n' $(seq 1 1000); } > /tmp/plain
+    truncate -s 4820 /tmp/plain
+    echo >> /tmp/plain
+  fi
+  base64 /tmp/plain > "evidence/encoded/file$i"
+done
+rm /tmp/plain
+mkdir /tmp/zips
+for i in 1 2 3 4 5 6; do
+  echo "Note $i: nothing unusual here." > "/tmp/zips/note$i.txt"
+  lock=()
+  case "$i" in 3|5) echo "Note $i: this one was locked." > "/tmp/zips/note$i.txt"; lock=(-P winter26) ;; esac
+  touch -d '2026-12-01 09:00:00' "/tmp/zips/note$i.txt"
+  (cd /tmp/zips && zip -q -X "${lock[@]}" "$H/evidence/archives/archive$i.zip" "note$i.txt")
+done
+rm -r /tmp/zips
+for i in 1 2 3 4 5 6; do echo "Quarterly report, final version" > "evidence/reports/report$i.txt"; done
+echo "Quarterly report, final versi0n" > evidence/reports/report4.txt
+
 # shared: mount point of the ACL practice folder (tmpfs, see acllab).
 mkdir -p shared
 chown -R student:student "$H"
