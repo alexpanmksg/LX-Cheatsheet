@@ -93,6 +93,8 @@ describe('tr tips', () => {
     expect(tips([], '[:lower:]', '[:upper:]', 'cat')).toBe('');
     expect(tips(['-c', '-d'], '0-9', '', 'a1')).toMatch(/Line breaks/);
     expect(tips([], 'a-z', 'A-Z', 'café')).toMatch(/accented/);
+    expect(tips(['-d'], '\\t\\s', '', 'boss')).toMatch(/letter s/);
+    expect(tips(['-d'], '\\\\s', '', 'boss')).not.toMatch(/letter s/);
     expect(tips([], 'q', 'z', 'cat')).toMatch(/Nothing/);
     expect(tips(['-d', '-t'], 'c', '', 'cat')).toMatch(/-t/);
   });

@@ -19,23 +19,24 @@ A Linux cheatsheet for beginners, one page per topic, with a **real Alpine Linux
 | 09 | Users and accounts | 19 | head and tail |
 | 10 | Permissions and chmod | 20 | awk, sort, uniq |
 | | | 21 | Swapping characters with tr |
+| | | 22 | Editing text with sed |
 | | **Network services** | | **Decode, verify, compare** |
-| 22 | Ports and services | 34 | Encoding, archives and hashes |
-| 23 | SSH | 35 | Comparing lists and epoch time |
-| 24 | FTP | | |
-| 25 | Web servers | | |
-| 26 | SMB shares | | |
+| 23 | Ports and services | 35 | Encoding, archives and hashes |
+| 24 | SSH | 36 | Comparing lists and epoch time |
+| 25 | FTP | | |
+| 26 | Web servers | | |
+| 27 | SMB shares | | |
 | | **Bash scripting** | | |
-| 27 | Writing and running scripts | | |
-| 28 | Variables and input | | |
-| 29 | Conditions and case | | |
-| 30 | Loops | | |
-| 31 | Functions | | |
-| 32 | Fixing broken scripts | | |
-| 33 | A log analysis script | | |
+| 28 | Writing and running scripts | | |
+| 29 | Variables and input | | |
+| 30 | Conditions and case | | |
+| 31 | Loops | | |
+| 32 | Functions | | |
+| 33 | Fixing broken scripts | | |
+| 34 | A log analysis script | | |
 | ▶ | **Sandbox** | | |
 
-Each section has a quick-reference table, worked examples with their output (in orange), and a "Watch out" list of common mistakes.  Section 10 also has a **permission calculator**: flip the r/w/x switches or type a number and see the `ls -l` string and the `chmod` command. Section 21 has a **tr command builder** that shows the result while you type. Section 22 has an **nmap command builder**: pick what you want to find out or switch on any of 125 flags, fill in their values, and copy the command or run it in the sandbox.
+Each section has a quick-reference table, worked examples with their output (in orange), and a "Watch out" list of common mistakes.  Section 10 also has a **permission calculator**: flip the r/w/x switches or type a number and see the `ls -l` string and the `chmod` command. Section 21 has a **tr command builder** that shows the result while you type. Section 23 has an **nmap command builder**: pick what you want to find out or switch on any of 125 flags, fill in their values, and copy the command or run it in the sandbox.
 
 **Sandbox:** Alpine Linux 3.19 (32-bit x86) running in [v86](https://github.com/copy/v86), an x86 emulator compiled to WebAssembly, with an [xterm.js](https://xtermjs.org/) terminal.
 
@@ -89,7 +90,7 @@ src/
     RichText.jsx              `backticks` → inline code
     PermCalc.jsx              Permission calculator (section 10)
     permMath.js               r/w/x ↔ octal ↔ ls -l string, tested in permMath.test.js
-    NmapBuilder.jsx           nmap command builder (section 22)
+    NmapBuilder.jsx           nmap command builder (section 23)
     nmapFlags.js              Every nmap flag: meaning, value field, warnings
     nmapCommand.js            Flags + values → command, clashes; tested in nmapCommand.test.js
     TrBuilder.jsx             tr command builder with a live preview (section 21)
