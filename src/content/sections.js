@@ -21,8 +21,8 @@
 //
 // Content follows the NX201 Linux Fundamentals module books (Intro to Linux,
 // Linux Commands, Text Manipulation) and the Permissions module book (sections
-// 10–11). Sections 22–26 cover network services (SSH, FTP, web, SMB), which
-// run inside the sandbox on localhost. Sections 27–35 cover Bash scripting and
+// 10–11). Sections 23–27 cover network services (SSH, FTP, web, SMB), which
+// run inside the sandbox on localhost. Sections 28–36 cover Bash scripting and
 // checking files. The sandbox is Alpine Linux 3.19, so
 // where Kali and Alpine differ (apt vs apk, systemctl vs rc-service, the
 // default umask) the section says so.
@@ -191,7 +191,7 @@ id -u`,
     lead: 'You don’t need to memorise flags. Every command carries its own documentation: a short `--help` summary and a full manual page.',
     ref: [
       ['command --help', 'Short summary: usage line and every flag, one line each'],
-      ['man command', 'The full manual page, in a scrollable viewer'],
+      ['man command', 'The full manual page, in the same kind of viewer as `less` (section 06)'],
       ['Space / f', 'man: next page'],
       ['b', 'man: previous page'],
       ['↑  ↓', 'man: one line at a time'],
@@ -464,8 +464,8 @@ find . -name "x.lst"`,
     label: 'Reading with cat',
     group: 'files',
     icon: 'M6 3h9l3 3v15H6zM9 10h6M9 14h6M9 18h4',
-    title: 'Reading files with cat',
-    lead: '`cat` prints a whole file to the screen: no editor, no paging. `-n` numbers the lines, so the last number is the line count.',
+    title: 'Reading files with cat and less',
+    lead: '`cat` prints a whole file to the screen: no editor, no paging. For long files, `less` shows one screen at a time. `-n` numbers the lines, so the last number is the line count.',
     ref: [
       ['cat file', 'Print the file'],
       ['cat /full/path/file', 'Works from anywhere'],
@@ -476,6 +476,10 @@ find . -name "x.lst"`,
       ['cat ./-', 'A file named `-` (plain `cat -` reads the keyboard)'],
       ['cat "my notes.txt"', 'Spaces in a name: quote it…'],
       ['cat my\\ notes.txt', '…or put a backslash before each space'],
+      ['less file', 'Read a long file one screen at a time (a pager)'],
+      ['command | less', 'Page through any command’s output'],
+      ['Space · b · g · G', 'less: next screen, back, top of the file, end'],
+      ['/word · n · h · q', 'less: search, next match, help, quit'],
     ],
     examples: [
       {
@@ -816,7 +820,7 @@ eve:$1$Lx7eve07$6Yn0TblnGDOh121ioJmtU/:20423::::::`,
       ['r=4  w=2  x=1', 'Add them per triad: rwx = 7, r-x = 5, r-- = 4, --- = 0'],
       ['chmod 755 file', 'Set all nine bits at once: rwxr-xr-x'],
       ['chmod 640 file', 'rw-r-----: owner reads and writes, group reads, others nothing'],
-      ['chmod u+x file', 'Add execute for the owner, leave the rest alone (scripts: section 27)'],
+      ['chmod u+x file', 'Add execute for the owner, leave the rest alone (scripts: section 28)'],
       ['chmod g-w,o-r file', 'Take write from the group and read from others'],
       ['chmod a=r file', 'Read-only for everyone (u owner, g group, o others, a all)'],
       ['chmod -R 750 dir', 'The folder and everything inside it'],
@@ -1245,7 +1249,7 @@ nobody`,
       ['sudo apk add cmatrix', 'Sandbox (Alpine): install a package'],
       ['which ls', 'Full path of the program that runs when you type `ls`'],
       ['echo $PATH', 'The folders the shell searches, in order'],
-      ['wget URL', 'Download a file into this folder'],
+      ['wget URL', 'Download a file into this folder. With no file name in the URL, you get `index.html`'],
       ['curl -O URL', 'The same with curl (without -O it prints to the screen)'],
       ['unzip file.zip', 'Extract an archive'],
       ['cmatrix -b', 'The demo program from the course (`q` quits)'],
@@ -1790,10 +1794,13 @@ cat -n auth.log | head -n 99 | tail -n 1`,
       ["awk '{print NF}'", 'How many fields a line has'],
       ["awk '{print $(NF-3)}'", 'Count from the end: fourth field from the last'],
       ["awk '$1 > 10'", 'Only lines whose first field is above 10'],
+      ["awk -F'@' '{print $1}'", '`-F` sets what separates the fields: here an @ instead of spaces'],
+      ["awk -F'[@:]' '{print $2}'", 'Split on either character, @ or :'],
       ['sort', 'Alphabetical order'],
       ['sort -n  /  sort -nr', 'Numeric order, smallest / largest first'],
       ['sort | uniq  =  sort -u', 'Remove repeats (uniq only merges neighbours)'],
       ['sort | uniq -c', 'Count each distinct value'],
+      ['sort -f | uniq -ic', 'Count without caring about capitals'],
       ['… | sort | uniq | wc -l', 'How many distinct values'],
       ['… | uniq -c | sort -nr | head', 'Top values'],
     ],
@@ -1901,8 +1908,52 @@ a
 b`,
         note: 'uniq only merges repeats that are next to each other.',
       },
+      {
+        title: 'Split an email address',
+        code: `head -n 3 emails.txt | awk -F'@' '{print $1}'
+head -n 3 emails.txt | awk -F'@' '{print $2}'`,
+        cwd: '~/evidence/lists',
+        out: `diana
+diana
+BOB
+example.com
+mail.test
+EXAMPLE.COM`,
+        note: 'With `-F\'@\'`, `$1` is the username and `$2` the domain.',
+      },
+      {
+        title: 'Count names, whatever their capitals',
+        code: `awk -F'@' '{print $1}' emails.txt | sort | uniq -c
+awk -F'@' '{print $1}' emails.txt | sort -f | uniq -ic`,
+        cwd: '~/evidence/lists',
+        out: `      1 BOB
+      1 Grace
+      1 TC
+      1 bob
+      2 diana
+      1 grace
+      1 tc
+      2 BOB
+      2 diana
+      2 Grace
+      2 TC`,
+        note: 'To Linux, `BOB` and `bob` are different words. `sort -f` puts them side by side and `uniq -i` counts them as one.',
+      },
+      {
+        title: 'Take a leaked password list apart',
+        code: `head -n 1 leaked.txt
+head -n 1 leaked.txt | awk -F'[@:]' '{print $2}'
+awk -F':' '{print $2}' leaked.txt | sort | uniq -c | sort -nr | head -n 1`,
+        cwd: '~/evidence/lists',
+        out: `diana@example.com:0571749e2ac330a7455809c6b0e7af90
+example.com
+      2 e10adc3949ba59abbe56e057f20f883e`,
+        note: 'Each line is user@domain:hash. The last command finds a hash that appears twice: with plain MD5, the same hash means the same password.',
+      },
     ],
     traps: [
+      '`sort -i` doesn’t ignore case: it skips characters that can’t be printed. Use `sort -f`. `uniq -i` does ignore case.',
+      '`{print 2}` prints the number 2 on every line. The field is `$2`.',
       '`uniq` without `sort` first misses repeats that aren’t on neighbouring lines.',
       'Field numbers shift between line types: on “invalid user” lines the IP is `$13`, not `$11`. `$(NF-3)` is the IP on both.',
       'Plain `sort` puts 10 before 9. Sort counts with `sort -n` (or `-nr` for largest first).',
@@ -1929,6 +1980,7 @@ b`,
       ['[:lower:] [:upper:] [:alpha:]', 'Classes: small letters, capitals, all letters'],
       ['[:digit:] [:alnum:]', 'Digits; letters and digits'],
       ['[:punct:] [:space:]', 'Punctuation; spaces, tabs and line breaks'],
+      ['[:blank:]', 'Only spaces and tabs, so lines stay apart'],
       ['\\n  \\t  \\\\', 'Line break, tab, backslash. tr reads these itself, so keep the quotes'],
       ["tr 'a' 'b' < file", 'Read a file. `cat file | tr …` does the same'],
       ['no flags · -s · -d · -cd', 'Read the flags first: swap, squeeze, delete, keep only'],
@@ -2035,11 +2087,12 @@ Try 'tr --help' for more information.`,
       },
     ],
     traps: [
-      'tr swaps characters, not words: `tr \'cat\' \'dog\'` turns every c into d, every a into o and every t into g. Use `sed` for words.',
+      'tr swaps characters, not words: `tr \'cat\' \'dog\'` turns every c into d, every a into o and every t into g. Use `sed` for words (section 22).',
       'One character in, at most one out. tr can’t turn a tab into four spaces: use `expand -t 4` or `sed`.',
       'If set 2 is too short, tr repeats its last character and says nothing. Count both sets.',
       '`[a-z]` adds the two brackets to the set. Write `a-z`; brackets belong only in classes such as `[:lower:]`.',
       '`-cd` also deletes line breaks, so all the lines run together. Add `\\n` to the set to keep them.',
+      'tr doesn’t know `\\s`: `tr -d \'\\s\'` deletes every letter s. Use `[:blank:]` for spaces and tabs.',
       'Quote both sets. Without quotes the shell may replace `[a-z]` with a matching file name before tr sees it.',
       '`tr … file > file` empties the file before it is read. Write to a new file, then rename it with `mv`.',
       'Accented letters are more than one byte, and tr works byte by byte, so it can garble them.',
@@ -2048,8 +2101,168 @@ Try 'tr --help' for more information.`,
 
   // ---------------------------------------------------------------- 22
   {
-    id: 'services',
+    id: 'sed',
     num: '22',
+    label: 'Editing text with sed',
+    group: 'text',
+    icon: 'M4 7h9M4 12h6M4 17h5M13 18l7-7-2-2-7 7v2z',
+    title: 'Replace, delete and print lines with sed',
+    lead: '`sed` (stream editor) reads text line by line, applies your edit to each line and prints the result. The file itself stays as it was. `tr` works on single characters; `sed` works on words and patterns.',
+    ref: [
+      ["sed 's/old/new/' file", 'Replace the first match on each line (`s` = substitute)'],
+      ["sed 's/old/new/g' file", '`g` = global: replace every match'],
+      ["sed 's/old/new/gi' file", '`i` = ignore case. The two letters work in any order'],
+      ["sed '/word/d' file", 'Delete every line that contains word'],
+      ["sed '/^$/d' file", 'Delete empty lines'],
+      ["sed -n '/word/p' file", 'Print only the matching lines'],
+      ["sed -n '2,5p' file", 'Print lines 2 to 5'],
+      ['^  $', 'Start of the line, end of the line'],
+      ['\\s  \\s*', 'One space or tab; any number of them, even none'],
+      ["sed -e '…' -e '…' file", 'Several edits, done in order'],
+      ["sed 's|/a|/b|' file", 'Use another separator when the text has slashes'],
+      ["sed -i 's/old/new/' file", 'Change the file itself. There is no undo'],
+    ],
+    examples: [
+      {
+        title: 'Replace a word',
+        code: `head -n 2 emails.txt
+head -n 2 emails.txt | sed 's/diana/dee/'`,
+        cwd: '~/evidence/lists',
+        out: `diana@example.com
+diana@mail.test
+dee@example.com
+dee@mail.test`,
+        note: 'Read it as substitute / this / with this /. The file still says diana.',
+      },
+      {
+        title: 'The first match, or every match',
+        code: `echo '2026-12-01' | sed 's/-/./'
+echo '2026-12-01' | sed 's/-/./g'`,
+        out: `2026.12-01
+2026.12.01`,
+        note: 'Without `g`, sed changes only the first match on each line.',
+      },
+      {
+        title: 'Replace in any mix of capitals',
+        code: `sed 's/example/shop/' emails.txt | head -n 5
+sed 's/example/shop/i' emails.txt | head -n 5`,
+        cwd: '~/evidence/lists',
+        out: `diana@shop.com
+diana@mail.test
+BOB@EXAMPLE.COM
+bob@mail.test
+Grace@Example.com
+diana@shop.com
+diana@mail.test
+BOB@shop.COM
+bob@mail.test
+Grace@shop.com`,
+        note: 'The first command misses `EXAMPLE` and `Example`. With `i` it finds all of them.',
+      },
+      {
+        title: 'Why not tr?',
+        code: `echo 'tc@attic.test' | tr 'tc' 'TC'
+echo 'tc@attic.test' | sed 's/tc/TC/'`,
+        out: `TC@aTTiC.TesT
+TC@attic.test`,
+        note: 'tr changes every t and every c. sed changes only where the two stand together.',
+      },
+      {
+        title: 'Delete the lines that match',
+        code: `sed '/mail/d' emails.txt`,
+        cwd: '~/evidence/lists',
+        out: `diana@example.com
+BOB@EXAMPLE.COM
+Grace@Example.com
+grace@example.org
+tc@EXAMPLE.com
+TC@example.com`,
+        note: 'The whole line goes, not just the word. `grep -v mail` does the same.',
+      },
+      {
+        title: 'Print only the lines that match',
+        code: `head -n 3 emails.txt | sed '/COM$/p'
+head -n 3 emails.txt | sed -n '/COM$/p'`,
+        cwd: '~/evidence/lists',
+        out: `diana@example.com
+diana@mail.test
+BOB@EXAMPLE.COM
+BOB@EXAMPLE.COM
+BOB@EXAMPLE.COM`,
+        note: 'sed prints every line anyway, and `p` prints the match once more. `-n` switches the automatic printing off, so only `p` prints.',
+      },
+      {
+        title: 'Starts with, ends with',
+        code: `sed -n '/^diana/p' emails.txt
+sed -n '/org$/p' emails.txt`,
+        cwd: '~/evidence/lists',
+        out: `diana@example.com
+diana@mail.test
+grace@example.org`,
+        note: '`^` and `$` mark the start and the end of the line, as in grep. They work with `s` and `d` too.',
+      },
+      {
+        title: 'Print lines by number',
+        code: `sed -n '2,3p' emails.txt`,
+        cwd: '~/evidence/lists',
+        out: `diana@mail.test
+BOB@EXAMPLE.COM`,
+        note: 'Shorter than `head -n 3 | tail -n 2`.',
+      },
+      {
+        title: 'Clean up a messy list',
+        code: `cat -A messy.txt
+sed -e 's/^\\s*//' -e '/^$/d' messy.txt`,
+        cwd: '~/evidence/lists',
+        out: `diana@example.com$
+$
+    bob@mail.test$
+^I$
+Grace@Example.com$
+$
+^Itc@example.com$
+$
+grace@example.org$
+diana@example.com
+bob@mail.test
+Grace@Example.com
+tc@example.com
+grace@example.org`,
+        note: '`cat -A` shows what you can’t see: `^I` is a tab and `$` is the end of the line. The first edit removes the space in front, the second deletes the lines that are now empty.',
+      },
+      {
+        title: 'Paths have slashes',
+        code: `echo '/home/bob/notes.txt' | sed 's|/home/bob|/home/diana|'`,
+        out: `/home/diana/notes.txt`,
+        note: 'Whatever follows `s` becomes the separator. With `/` you would have to write `\\/` for every slash.',
+      },
+      {
+        title: 'Change the file itself',
+        code: `cp emails.txt /tmp/copy.txt
+sed -i '/mail/d' /tmp/copy.txt
+wc -l emails.txt /tmp/copy.txt`,
+        cwd: '~/evidence/lists',
+        out: `  8 emails.txt
+  6 /tmp/copy.txt
+ 14 total`,
+        note: '`-i` prints nothing and saves the change. Try the command without `-i` first, or use `-i.bak` to keep a backup.',
+      },
+    ],
+    traps: [
+      'Without `g`, only the first match on each line changes.',
+      '`p` without `-n` prints the matching lines twice.',
+      '`/^\\s/d` deletes every indented line, text included. To remove only the indent, use `s/^\\s*//`.',
+      '`/^$/d` leaves lines that hold only spaces or tabs: they look empty but aren’t. Use `/^\\s*$/d`.',
+      'A dot matches any character: write `\\.` for a real dot, as in `s/\\.com/.org/`.',
+      '`sed … file > file` empties the file before sed reads it. Use `-i`, or write to a new file.',
+      'Use single quotes: in double quotes the shell reads `$` before sed does.',
+    ],
+  },
+
+  // ---------------------------------------------------------------- 23
+  {
+    id: 'services',
+    num: '23',
     label: 'Ports and services',
     group: 'services',
     icon: 'M4 6h16v12H4zM8 10v4M12 10v4M16 10v4',
@@ -2233,10 +2446,10 @@ grep closed scan.txt`,
     ],
   },
 
-  // ---------------------------------------------------------------- 23
+  // ---------------------------------------------------------------- 24
   {
     id: 'ssh',
-    num: '23',
+    num: '24',
     label: 'SSH',
     group: 'services',
     icon: 'M8 15a4 4 0 1 1 3.9-5H21v3h-2v2h-3v-2h-4.1A4 4 0 0 1 8 15z',
@@ -2344,10 +2557,10 @@ Accepted password for bob from 127.0.0.1`,
     ],
   },
 
-  // ---------------------------------------------------------------- 24
+  // ---------------------------------------------------------------- 25
   {
     id: 'ftp',
-    num: '24',
+    num: '25',
     label: 'FTP',
     group: 'services',
     icon: 'M8 4v14M4 14l4 4 4-4M16 20V6M12 10l4-4 4 4',
@@ -2466,10 +2679,10 @@ write_enable=YES`,
     ],
   },
 
-  // ---------------------------------------------------------------- 25
+  // ---------------------------------------------------------------- 26
   {
     id: 'web',
-    num: '25',
+    num: '26',
     label: 'Web servers',
     group: 'services',
     icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18',
@@ -2478,7 +2691,7 @@ write_enable=YES`,
     ref: [
       ['http://IP/', 'No domain needed: the browser adds port 80'],
       ['http://IP/page.html', 'Any file on the server, linked or not'],
-      ['404 Not Found', 'The server is up; that file isn’t there. Section 30 tests a list of names in a loop'],
+      ['404 Not Found', 'The server is up; that file isn’t there. Section 31 tests a list of names in a loop'],
       ['curl URL', 'Print the page source'],
       ['curl -I URL', 'Headers only: status line, Server software'],
       ['view-source:URL / Ctrl + U', 'The same source in a browser'],
@@ -2564,6 +2777,15 @@ curl -s http://localhost/files/ | grep -o '<title>.*</title>'`,
         note: 'Client IP, request (method and path), status code, size. One line per request.',
       },
       {
+        title: 'Download with wget: a page, and one that isn’t there',
+        code: `mkdir -p /tmp/get && cd /tmp/get
+wget -q http://localhost/ && ls
+wget http://localhost/nope.txt 2>&1 | grep -o 'ERROR.*'`,
+        out: `index.html
+ERROR 404: Not Found.`,
+        note: 'An address with no file name saves the homepage as `index.html`. A missing file gives a 404 and saves nothing. `-q` hides the progress lines.',
+      },
+      {
         title: 'Serve a folder with Python',
         code: `cd ~/webfiles/drop
 python3 -m http.server 7000 &
@@ -2608,10 +2830,10 @@ Serving HTTP on 0.0.0.0 port 7001 (http://0.0.0.0:7001/) ...
     ],
   },
 
-  // ---------------------------------------------------------------- 26
+  // ---------------------------------------------------------------- 27
   {
     id: 'smb',
-    num: '26',
+    num: '27',
     label: 'SMB shares',
     group: 'services',
     icon: 'M3 6h7l2 2h9v11H3zM9 14h6M12 11v6',
@@ -2724,10 +2946,10 @@ cat .payroll.txt`,
     ],
   },
 
-  // ---------------------------------------------------------------- 27
+  // ---------------------------------------------------------------- 28
   {
     id: 'scripts',
-    num: '27',
+    num: '28',
     label: 'Writing and running scripts',
     group: 'scripting',
     icon: 'M6 3h9l4 4v14H6zM9 12l2 2-2 2M13 16h3',
@@ -2817,7 +3039,7 @@ kill %1`,
 cat: missing.txt: No such file or directory
 2. Still going
 status: 0`,
-        note: 'Line 3 failed, line 4 still ran, and the script reported success (`0`). Section 32 shows how to make it stop.',
+        note: 'Line 3 failed, line 4 still ran, and the script reported success (`0`). Section 33 shows how to make it stop.',
       },
     ],
     traps: [
@@ -2828,10 +3050,10 @@ status: 0`,
     ],
   },
 
-  // ---------------------------------------------------------------- 28
+  // ---------------------------------------------------------------- 29
   {
     id: 'variables',
-    num: '28',
+    num: '29',
     label: 'Variables and input',
     group: 'scripting',
     icon: 'M8 4H5v16h3M16 4h3v16h-3M10 9l4 6M14 9l-4 6',
@@ -2914,7 +3136,7 @@ All of them $@: nmap 192.168.86.1 quick`,
         out: `8:tool=$1
 9:target=$2
 10:mode=$3`,
-        note: 'A good script renames its arguments near the top. These lines tell you what each one is for. Section 29 runs it.',
+        note: 'A good script renames its arguments near the top. These lines tell you what each one is for. Section 30 runs it.',
       },
     ],
     traps: [
@@ -2925,10 +3147,10 @@ All of them $@: nmap 192.168.86.1 quick`,
     ],
   },
 
-  // ---------------------------------------------------------------- 29
+  // ---------------------------------------------------------------- 30
   {
     id: 'conditions',
-    num: '29',
+    num: '30',
     label: 'Conditions and case',
     group: 'scripting',
     icon: 'M12 3v5M12 8l-6 5v8M12 8l6 5v8',
@@ -3033,10 +3255,10 @@ Usage: bash scanner.sh tool target quick|full`,
     ],
   },
 
-  // ---------------------------------------------------------------- 30
+  // ---------------------------------------------------------------- 31
   {
     id: 'loops',
-    num: '30',
+    num: '31',
     label: 'Loops',
     group: 'scripting',
     icon: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5',
@@ -3097,7 +3319,7 @@ auth2.log starts: Apr 18 00:17:01`,
 404 staff.html
 200 staff-old.html
 404 test.html`,
-        note: 'The server from section 25 answers 200 for a page that exists and 404 for one that doesn’t. `pages.txt` holds the guesses.',
+        note: 'The server from section 26 answers 200 for a page that exists and 404 for one that doesn’t. `pages.txt` holds the guesses.',
       },
       {
         title: 'Show only the pages that exist',
@@ -3116,10 +3338,10 @@ auth2.log starts: Apr 18 00:17:01`,
     ],
   },
 
-  // ---------------------------------------------------------------- 31
+  // ---------------------------------------------------------------- 32
   {
     id: 'functions',
-    num: '31',
+    num: '32',
     label: 'Functions',
     group: 'scripting',
     icon: 'M4 5h16v5H4zM12 10v4M6 14h12v5H6z',
@@ -3188,7 +3410,7 @@ cat scan.log`,
 80/tcp open  http
 LOG: quick scan of localhost
 LOG: scan complete`,
-        note: 'The first match is the definition, the other two are the calls. The full script is in section 29.',
+        note: 'The first match is the definition, the other two are the calls. The full script is in section 30.',
       },
       {
         title: 'A function in a loop',
@@ -3208,10 +3430,10 @@ LOG: scan complete`,
     ],
   },
 
-  // ---------------------------------------------------------------- 32
+  // ---------------------------------------------------------------- 33
   {
     id: 'debugging',
-    num: '32',
+    num: '33',
     label: 'Fixing broken scripts',
     group: 'scripting',
     icon: 'M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM3 8l5 3M21 8l-5 3M3 18l5-3M21 18l-5-3M9 5 7 3M15 5l2-2',
@@ -3302,7 +3524,7 @@ Count: 1
 + '[' 0 -gt 0 ']'
 + echo 'Done, count is now 0'
 Done, count is now 0`,
-        note: 'Lines with `+` are the commands, with every variable already filled in. The script is in section 30.',
+        note: 'Lines with `+` are the commands, with every variable already filled in. The script is in section 31.',
       },
       {
         title: 'Stop at the first failure',
@@ -3312,7 +3534,7 @@ Done, count is now 0`,
         out: `1. Starting
 cat: missing.txt: No such file or directory
 status: 1`,
-        note: '`bash -e` does the same as `set -e` at the top of the script. Compare with section 27: “Still going” is gone and the status is `1`.',
+        note: '`bash -e` does the same as `set -e` at the top of the script. Compare with section 28: “Still going” is gone and the status is `1`.',
       },
     ],
     traps: [
@@ -3322,10 +3544,10 @@ status: 1`,
     ],
   },
 
-  // ---------------------------------------------------------------- 33
+  // ---------------------------------------------------------------- 34
   {
     id: 'logscript',
-    num: '33',
+    num: '34',
     label: 'A log analysis script',
     group: 'scripting',
     icon: 'M4 20V4M4 20h16M8 16v-4M12 16V7M16 16v-6',
@@ -3418,10 +3640,10 @@ IPs that got in, and how often they failed:
     ],
   },
 
-  // ---------------------------------------------------------------- 34
+  // ---------------------------------------------------------------- 35
   {
     id: 'encoding',
-    num: '34',
+    num: '35',
     label: 'Encoding, archives and hashes',
     group: 'verify',
     icon: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2',
@@ -3515,7 +3737,7 @@ md5sum *.txt`,
 05bf3bf8f566eafe9f781c29107f91c2  report4.txt
 8964aa673cee59d520fe55741d701fbc  report5.txt
 8964aa673cee59d520fe55741d701fbc  report6.txt`,
-        note: 'One changed character gives a completely different hash. Compare the two files with `diff` (section 35).',
+        note: 'One changed character gives a completely different hash. Compare the two files with `diff` (section 36).',
       },
       {
         title: 'Find a file by its hash',
@@ -3534,10 +3756,10 @@ md5sum *.txt | grep $hash`,
     ],
   },
 
-  // ---------------------------------------------------------------- 35
+  // ---------------------------------------------------------------- 36
   {
     id: 'compare',
-    num: '35',
+    num: '36',
     label: 'Comparing lists and epoch time',
     group: 'verify',
     icon: 'M4 4h6v16H4zM14 4h6v16h-6zM7 9h0M17 9h0',

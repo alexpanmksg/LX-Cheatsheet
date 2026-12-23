@@ -1,0 +1,8 @@
+diana@example.com
+diana@mail.test
+BOB@EXAMPLE.COM
+bob@mail.test
+Grace@Example.com
+grace@example.org
+tc@EXAMPLE.com
+TC@example.com

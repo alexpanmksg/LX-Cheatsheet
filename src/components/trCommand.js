@@ -295,6 +295,8 @@ export function trTips(state, plan, input, output) {
   if (shown.some((s) => /^\[(?![:=]).*[^:=\]]\]$/.test(s) && !/^\[.\*\d*\]$/.test(s))) {
     tips.push('The square brackets are ordinary characters here, so tr includes them in the set. Write `a-z`, not `[a-z]`.');
   }
+  const regex = shown.map((s) => /(?<!\\)(?:\\\\)*\\([swdSWD])/.exec(s)?.[1]).find(Boolean);
+  if (regex) tips.push(`tr doesn’t know \`\\${regex}\`: it means the letter ${regex} here. Use a class such as \`[:blank:]\` or \`[:digit:]\`.`);
   if (plan.extended && !has('-c') && plan.extended + 1 < plan.chosen.length) {
     tips.push(`Set 2 is shorter than set 1, so its last character (${charName(plan.last)}) is repeated for the rest.`);
   }
