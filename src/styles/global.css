@@ -930,6 +930,122 @@ a:hover {
   }
 }
 
+/* tr command builder (TrBuilder.jsx). Uses the nmap builder's layout. */
+.tr-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.tr-controls .calc-help {
+  display: block;
+}
+.tr-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 8px;
+}
+.tr-text {
+  display: block;
+  height: auto;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.tr-text[readonly] {
+  color: var(--text-mid);
+}
+.tr-flags {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 6px;
+}
+.tr-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tr-piece {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-soft);
+  font: 600 12px var(--font-mono);
+  cursor: pointer;
+}
+.tr-piece:hover {
+  border-color: var(--sage);
+  color: var(--text);
+}
+.tr-piece:focus-visible,
+.tr-shift input:focus-visible {
+  outline: 2px solid var(--orange);
+}
+.tr-shift {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tr-shift input {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--sage);
+}
+.tr-result {
+  padding: 10px 16px 12px;
+  background: var(--bg-sidebar);
+  border-left: 3px solid var(--orange);
+}
+.tr-result pre {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--orange-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tr-explain {
+  margin: 0;
+}
+.tr-chars summary {
+  display: list-item;
+  cursor: pointer;
+}
+.tr-chars summary:focus-visible {
+  outline: 2px solid var(--orange);
+}
+/* Narrow: the result goes above the controls, near the text it comes from. */
+@media (max-width: 1199px) {
+  .tr-controls {
+    order: 2;
+  }
+}
+.tr-map {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tr-map li {
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  font: 600 12px var(--font-mono);
+  white-space: pre;
+}
+.tr-map li.used {
+  border-color: var(--sage);
+  background: var(--sage);
+  color: var(--ink-dark);
+}
+
 /* Permission calculator (PermCalc.jsx). Sage = what's switched on;
    orange only for the result. */
 .calc {

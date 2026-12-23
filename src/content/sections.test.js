@@ -6,7 +6,7 @@ import { tokenizeShell } from '../components/shellTokens.js';
 // Whether each example prints what it says is checked in the real sandbox by
 // `npm run check:snippets`. These tests check the shape the UI relies on.
 describe('cheatsheet content', () => {
-  it('has the 34 sections in course order', () => {
+  it('has the 35 sections in course order', () => {
     expect(SECTIONS.map((s) => s.label)).toEqual([
       'Command anatomy',
       'Who and where am I',
@@ -28,6 +28,7 @@ describe('cheatsheet content', () => {
       'Counting with wc',
       'head and tail',
       'awk, sort, uniq',
+      'Swapping characters with tr',
       'Ports and services',
       'SSH',
       'FTP',
@@ -45,7 +46,7 @@ describe('cheatsheet content', () => {
     ]);
   });
 
-  it('numbers sections 01–34 with unique ids', () => {
+  it('numbers sections 01–35 with unique ids', () => {
     expect(SECTIONS.map((s) => s.num)).toEqual(SECTIONS.map((_, i) => String(i + 1).padStart(2, '0')));
     const ids = [...SECTIONS, SANDBOX].map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -62,7 +63,7 @@ describe('cheatsheet content', () => {
   });
 
   it('only uses widgets SectionView knows', () => {
-    for (const s of SECTIONS) if (s.widget) expect(['permcalc', 'nmap']).toContain(s.widget);
+    for (const s of SECTIONS) if (s.widget) expect(['permcalc', 'nmap', 'tr']).toContain(s.widget);
   });
 
   it('only shows scripts the sandbox has', () => {
