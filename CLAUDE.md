@@ -4,7 +4,7 @@ Guidance for Claude Code in this repository. README.md is the human-facing guide
 
 ## What this is
 
-**LX Cheatsheet**: a 34-section Linux fundamentals, network services and Bash scripting cheatsheet plus an Alpine Linux 3.19 sandbox that runs in the browser (v86 + xterm.js). React 19 + Vite, plain JSX and CSS, same structure and design system as `alexpanmksg/PY-Cheatsheet` and `alexpanmksg/Bit-Lab`. Deployed to GitHub Pages at https://alexpanmksg.github.io/LX-Cheatsheet/ from `alexpanmksg/LX-Cheatsheet`, branch `main`.
+**LX Cheatsheet**: a 35-section Linux fundamentals, network services and Bash scripting cheatsheet plus an Alpine Linux 3.19 sandbox that runs in the browser (v86 + xterm.js). React 19 + Vite, plain JSX and CSS, same structure and design system as `alexpanmksg/PY-Cheatsheet` and `alexpanmksg/Bit-Lab`. Deployed to GitHub Pages at https://alexpanmksg.github.io/LX-Cheatsheet/ from `alexpanmksg/LX-Cheatsheet`, branch `main`.
 
 ## Commands
 
@@ -28,8 +28,9 @@ Docker on the Mac is Colima (`colima start --vm-type vz`), binaries in `~/.local
 - ACLs: v86 9p can't store xattrs ("Setxattr not supported"), so `setfacl` only works in `~/shared`, a tmpfs mounted and filled at boot by `sandbox/files/acllab` (OpenRC service `acllab`). The snapshot captures it.
 - `src/components/PermCalc.jsx` + `permMath.js`: the permission calculator, shown on sections with `widget: 'permcalc'`.
 - `src/components/NmapBuilder.jsx` + `nmapFlags.js` (flag catalogue) + `nmapCommand.js` (command, clashes, warnings): the nmap builder, `widget: 'nmap'`. Flags and `CLASHES` were checked against real nmap 7.94: do the same when changing them. Try it always scans `localhost`.
-- Network services (sections 21–25): sshd, vsftpd, apache2 and samba (smbd only) run in the VM and are used on `localhost`. Fixed SSH host key and grace's key pair live in `sandbox/files/services/ssh/` so known_hosts and outputs match every build; Samba's `dfree command` reports a fixed disk size. rsyslog (not busybox syslogd) writes `/var/log/auth.log`. Log lines carry times and PIDs, so examples print them through `grep -o` or `cut`.
-- Scripting (sections 26–34): an example's `script: 'x.sh'` shows `sandbox/files/home/scripts/x.sh` above its command (SectionView imports the file, so page and sandbox can't differ). `noquote`, `nofi`, `nosemi`, `stacked`, `early` and `badpath` are broken on purpose: don't fix them. Seed.sh makes `~/evidence` (base64 files, zips; the locked ones use `winter26`). check:snippets types one line at a time, so loops in `code` go on one line; longer ones belong in a script file.
+- `src/components/TrBuilder.jsx` + `trCommand.js`: the tr builder, `widget: 'tr'`. The live output is a JavaScript copy of GNU tr's rules (bytes, sets, what it refuses), compared with the real tr: do the same when changing it. Sample files are imported from `sandbox/files/home/`, so page and sandbox match.
+- Network services (sections 22–26): sshd, vsftpd, apache2 and samba (smbd only) run in the VM and are used on `localhost`. Fixed SSH host key and grace's key pair live in `sandbox/files/services/ssh/` so known_hosts and outputs match every build; Samba's `dfree command` reports a fixed disk size. rsyslog (not busybox syslogd) writes `/var/log/auth.log`. Log lines carry times and PIDs, so examples print them through `grep -o` or `cut`.
+- Scripting (sections 27–35): an example's `script: 'x.sh'` shows `sandbox/files/home/scripts/x.sh` above its command (SectionView imports the file, so page and sandbox can't differ). `noquote`, `nofi`, `nosemi`, `stacked`, `early` and `badpath` are broken on purpose: don't fix them. Seed.sh makes `~/evidence` (base64 files, zips; the locked ones use `winter26`). check:snippets types one line at a time, so loops in `code` go on one line; longer ones belong in a script file.
 - Networking: v86 `fetch` backend. The guest can only reach URLs the browser can fetch (same-origin / CORS).
 
 ## Conventions

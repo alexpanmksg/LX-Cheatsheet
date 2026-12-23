@@ -3,6 +3,7 @@ import RichText from './RichText.jsx';
 import Icon from './Icon.jsx';
 import PermCalc from './PermCalc.jsx';
 import NmapBuilder from './NmapBuilder.jsx';
+import TrBuilder from './TrBuilder.jsx';
 
 const PLAY = 'M6 4l14 8-14 8V4Z';
 
@@ -52,6 +53,15 @@ export default function SectionView({ section, onTry }) {
             nmap command builder
           </span>
           <NmapBuilder onTry={onTry} />
+        </section>
+      )}
+
+      {section.widget === 'tr' && (
+        <section className="sheet-block" aria-labelledby={`${section.id}-tr`}>
+          <span className="cap" id={`${section.id}-tr`}>
+            tr command builder
+          </span>
+          <TrBuilder onTry={onTry} />
         </section>
       )}
 
